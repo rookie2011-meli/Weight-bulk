@@ -70,8 +70,8 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <div data-tab="add" hidden>
 <section>
  <h2>Analyse a meal</h2>
- <div class="row"><label class="btn pri">Take photo<input type="file" accept="image/*" capture="environment" class="pic" hidden></label><label class="btn">Upload<input type="file" accept="image/*" class="pic" hidden></label></div>
- <img id="prev" alt="Meal preview" hidden>
+ <div class="row"><label class="btn pri">Take photo<input type="file" accept="image/*" capture="environment" class="pic" hidden></label><label class="btn">Upload<input type="file" accept="image/*" multiple class="pic" hidden></label></div>
+ <div id="prev" class="row"></div><button id="clr" hidden>Remove photos</button>
  <div class="row"><select id="lang" aria-label="Voice language"><option value="ml-IN">Malayalam</option><option value="en-AU">English (AU)</option></select><button id="mic">Start voice note</button></div>
  <label>Note / transcript (edit freely)<textarea id="note" rows="3" placeholder="e.g. 3 days batch, 1kg chicken thigh, 3 tbsp velichenna"></textarea></label>
  <div class="row"><button class="pri" id="go">Analyse meal</button></div>
@@ -88,6 +88,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
  <div class="row"><label>kg<input id="kg" type="number" step="0.1" inputmode="decimal"></label><label>Date<input id="kgd" type="date"></label></div>
  <button class="pri" id="kgs">Log weight</button>
 </section>
+<section><h2>Last 7 days</h2><div id="week"></div></section>
 <section><h2>Weekly average</h2><div id="chart"></div><div id="wl"></div></section>
 </div>
 </main>
@@ -117,8 +118,9 @@ let S={entries:[],weights:[],cfg:{},presets:[
 P('Kanji + cherupayar (1 bowl)',450,18,75,8),P('Chicken kondattam (150 g)',380,34,8,23),P('Beef kondattam (150 g)',430,35,7,29),
 P('Chicken biryani (1 plate)',750,35,90,27),P('Mandi + quarter alfaham',950,55,100,36),P('Chicken thigh, rice + curry',700,38,80,24),P('Oats, 2 eggs + 2 bread',600,30,70,22)]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('bulktrack'))||{})}catch(e){}
-S.cfg={lo:2100,hi:2500,pt:100,start:46,goal:56,model:'gemini-flash-latest',demo:true,lang:'ml-IN',...S.cfg};
+S.cfg={lo:2100,hi:2500,pt:100,start:46,goal:56,model:'gemini-3.5-flash-lite',demo:true,lang:'ml-IN',...S.cfg};
 let key='';try{key=localStorage.getItem('bt_key')||''}catch(e){}
+if(S.cfg.model=='gemini-flash-latest')S.cfg.model='gemini-3.5-flash-lite';
 const C=S.cfg, err=t=>{$('msg').textContent=t;if(t)scrollTo(0,0)};
 function save(){try{localStorage.setItem('bulktrack',JSON.stringify(S))}catch(e){err('Could not save: browser storage is full or blocked. Export a backup now.')}render()}
 
@@ -133,7 +135,7 @@ $('sum').innerHTML=`<span class="big">${Math.round(t.kcal)}</span> kcal
 <div class="bar"><i style="left:${x(C.lo)}%;width:${x(C.hi-C.lo)}%;background:var(--tur)"></i><i style="width:${Math.min(100,x(t.kcal))}%;background:var(--leaf);top:6px;bottom:6px"></i><i style="left:${x(mid)}%;width:3px;background:var(--red)"></i></div>
 <small>Yellow band ${C.lo}–${C.hi}, red line ${mid}. ${d>=0?'+':''}${Math.round(d)} kcal against midpoint.</small>
 <p>Protein ${r(t.p)} / ${C.pt} g</p>${bar(t.p,C.pt)}<small>Carbs ${r(t.c)} g, fat ${r(t.f)} g</small>${nudge(t)}`;
-$('log').innerHTML=S.entries.filter(e=>e.date==$('date').value).map(e=>`<div class="item row"><div><b>${esc(e.name)}</b><br><small>${Math.round(e.kcal)} kcal, ${r(e.p)} g protein</small></div><button class="sm" data-del="${esc(e.id)}">Delete</button></div>`).join('')||'<p class="mut">Nothing logged for this date. Add a meal or a saved batch.</p>';
+$('log').innerHTML=S.entries.filter(e=>e.date==$('date').value).map(e=>`<div class="item row"><div><b>${esc(e.name)}</b><br><small>${Math.round(e.kcal)} kcal, ${r(e.p)} g protein</small></div><button class="sm" data-edit="${esc(e.id)}">Edit</button><button class="sm" data-del="${esc(e.id)}">Delete</button></div>`).join('')||'<p class="mut">Nothing logged for this date. Add a meal or a saved batch.</p>';
 $('lib').innerHTML=S.presets.map(p=>`<div class="item" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${p.kcal} kcal, P ${p.p}, C ${p.c}, F ${p.f} per portion</small>${boxInfo(p)}
 <div class="row"><label>Portions<input type="number" value="1" min="0.25" step="0.25"></label><button class="pri" data-act="log">Log</button><button class="sm" data-act="edit">Edit</button><button class="sm" data-act="rm">Remove</button></div></div>`).join('');
 const w=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date)),now=w.length?w.at(-1).kg:C.start,pc=Math.max(0,Math.min(1,(now-C.start)/(C.goal-C.start||1)));
@@ -162,10 +164,13 @@ if(d.act){const box=b.closest('[data-id]'),p=S.presets.find(x=>x.id==box.dataset
 function editPreset(box,p){box.innerHTML=`<label>Name<input data-k="name" value="${esc(p.name)}"></label><div class="row">${F.map((k,i)=>`<label>${L[i]}<input type="number" data-k="${k}" value="${+p[k]}"></label>`).join('')}</div><div class="row"><label>Portions left in box<input type="number" data-k="left" value="${p.left??''}"></label><label>Cooked on<input type="date" data-k="made" value="${esc(p.made||'')}"></label></div><button class="pri" data-act="ok">Save preset</button>`}
 $('newp').onclick=()=>{S.presets.unshift(P('New batch',0,0,0,0));save();editPreset($('lib').firstElementChild,S.presets[0])};
 
-let img=null,busy=false;
-document.querySelectorAll('.pic').forEach(el=>el.onchange=()=>{const file=el.files[0];if(!file)return;const u=URL.createObjectURL(file),i=new Image();
-i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75);$('prev').src=img;$('prev').hidden=false;URL.revokeObjectURL(u);err('')};
-i.onerror=()=>err('That image could not be read. Try a JPEG or take a new photo.');i.src=u;el.value=''});
+let imgs=[],busy=false;
+function showPics(){$('prev').innerHTML=imgs.map(s=>`<img src="${s}" alt="Meal photo" style="max-height:110px">`).join('');$('clr').hidden=!imgs.length}
+function clearPics(){imgs=[];showPics()}
+$('clr').onclick=clearPics;
+document.querySelectorAll('.pic').forEach(el=>el.onchange=()=>{[...el.files].forEach(file=>{const u=URL.createObjectURL(file),i=new Image();
+i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);if(imgs.length>=5)return err('5 photos is the maximum.');imgs.push(c.toDataURL('image/jpeg',.75));showPics();URL.revokeObjectURL(u);err('')};
+i.onerror=()=>err('That image could not be read. Try a JPEG or take a new photo.');i.src=u});el.value=''});
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 const noVoice='Type in Manglish instead, e.g. “2 thavi choru, chicken curry, 1 spoon velichenna”. You can also use your keyboard’s mic.';
@@ -186,14 +191,16 @@ const SAMPLE={title:'Sample: chicken thigh curry + rice (3 day batch)',dishes:[{
 async function run(recipe){if(busy)return;const btn=$(recipe?'rec':'go'),label=btn.textContent;err('');const note=$('note').value.trim();
 if(C.demo)return recipe?err('Turn off Demo mode in Settings to read a recipe.'):show(SAMPLE);
 if(!key)return err('No API key. Add one in Settings, or turn on Demo mode.');
-if(!img&&!note)return err('Add a photo or a note first.');
+if(!imgs.length&&!note)return err('Add a photo or a note first.');
 busy=true;btn.textContent='Analysing…';$('res').hidden=true;
 const parts=[{text:`${recipe?'This is a recipe (screenshot, typed or dictated), not a plate of food. Read every ingredient and quantity, assume sensible amounts for missing ones, and give total for the whole recipe. ':''}User note: ${note||'none'}. Current targets: ${C.lo}-${C.hi} kcal, ${C.pt}g protein. "total" is everything described, "servings" is the number of batch servings (1 if not a batch), macros in kcal and grams.`}];
-if(img)parts.push({inlineData:{mimeType:'image/jpeg',data:img.split(',')[1]}});
-const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
-try{const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:SYS}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA}})});
+imgs.forEach(s=>parts.push({inlineData:{mimeType:'image/jpeg',data:s.split(',')[1]}}));
+if(imgs.length>1)parts[0].text+=' The photos show parts, ingredients or labels of one meal: combine them without double counting and use any nutrition labels.';
+const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);
+try{const send=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:SYS}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA}})});
+ let res=await send();if(res.status==503){await new Promise(z=>setTimeout(z,4000));res=await send()}
  const j=await res.json().catch(()=>({}));
- if(!res.ok)return err(res.status==429?'Quota or rate limit reached. Wait a minute, or check your plan in Google AI Studio.':res.status==404?'Model not found. Change the model name in Settings.':`Gemini error ${res.status}: ${j.error?.message||'request failed'}. Check your key in Settings.`);
+ if(!res.ok)return err(res.status==503?'Google’s model is busy. Your key is fine. Try again in a minute.':res.status==429?'Free limit reached. Wait a minute; if it continues, try after the daily reset.':res.status==404?'Model not found. Change the model name in Settings.':[400,401,403].includes(res.status)?`Gemini rejected the request (${res.status}): ${j.error?.message||''} Check your key in Settings.`:`Gemini error ${res.status}. Try again shortly.`);
  const a=JSON.parse(j.candidates[0].content.parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join(''));
  recipe?addBatch(a):show(a)
 }catch(e){err(e.name=='AbortError'||e instanceof TypeError&&/fetch|network|load/i.test(e.message)?'Network problem or timeout. Check your connection and try again.':'Gemini returned no usable result. Try a clearer photo or add a note.')}
@@ -201,7 +208,7 @@ finally{clearTimeout(tm);busy=false;btn.textContent=label}}
 $('go').onclick=()=>run(false);$('rec').onclick=()=>run(true);
 function addBatch(a){const n=num($('serv').value)||num(a.servings)||1,t=a.total;
 S.presets.unshift(P(`${a.title} (1 of ${n} servings)`,r(num(t.kcal)/n),r(num(t.protein)/n),r(num(t.carbs)/n),r(num(t.fat)/n)));
-S.presets[0].made=day();img=null;$('prev').hidden=true;$('note').value=$('serv').value='';save();go('lib')}
+S.presets[0].made=day();clearPics();$('note').value=$('serv').value='';save();go('lib')}
 
 function show(a){const tot={kcal:num(a.total.kcal),p:num(a.total.protein),c:num(a.total.carbs),f:num(a.total.fat)};let div=Math.max(1,num(a.servings));
 const el=$('res');el.hidden=false;
@@ -220,7 +227,7 @@ const sync=()=>{$('div').value=Number.isInteger(div)&&div<=6?div:0;$('cus').valu
 $('div').onchange=e=>{if(+e.target.value){div=+e.target.value;sync()}else $('cus').focus()};
 $('cus').oninput=e=>{if(+e.target.value>=1){div=+e.target.value;$('div').value=Number.isInteger(div)&&div<=6?div:0;calc()}};
 F.forEach(k=>$('m_'+k).oninput=()=>{tot[k]=num($('m_'+k).value)*div;after()});
-$('sv').onclick=()=>{log(cur());el.hidden=true;img=null;$('prev').hidden=true;$('note').value=''};
+$('sv').onclick=()=>{log(cur());el.hidden=true;clearPics();$('note').value=''};
 $('sp').onclick=e=>{S.presets.unshift({id:uid(),...cur(),made:day()});save();e.target.textContent='Batch saved'};
 sync();el.scrollIntoView()}
 
@@ -233,7 +240,7 @@ $('cancel').onclick=()=>$('set').close();
 $('save').onclick=()=>{ids.forEach(i=>C[i]=num($(i).value)||C[i]);if(C.hi<C.lo)[C.lo,C.hi]=[C.hi,C.lo];C.model=$('model').value.trim()||C.model;C.demo=$('demo').checked;key=$('key').value.trim();try{localStorage.setItem('bt_key',key)}catch(e){}$('set').close();err('');save()};
 
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$('xj').onclick=()=>dl(`bulktrack-${day()}.json`,JSON.stringify(S,null,1),'application/json');
+$('xj').onclick=()=>(S.lastBackup=Date.now(),save(),dl(`bulktrack-${day()}.json`,JSON.stringify(S,null,1),'application/json'));
 $('xc').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 dl(`bulktrack-${day()}.csv`,'\ufeff'+[['type','date','name','kcal','protein','carbs','fat','weight_kg'],...S.entries.map(e=>['meal',e.date,e.name,e.kcal,e.p,e.c,e.f,'']),...S.weights.map(w=>['weight',w.date,'','','','','',w.kg])].map(a=>a.map(q).join(',')).join('\n'),'text/csv')};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.entries)||!Array.isArray(d.weights))throw 0;
@@ -251,14 +258,17 @@ $('quick').innerHTML=QUICK.map((q,i)=>`<div class="row"><button data-q="${i}">+ 
 $('water').textContent=`Water: ${S.water[$('date').value]||0} / 8 glasses`;
 $('times').value=C.times;
 $('cal').innerHTML=times().map(t=>{const d=day().replace(/-/g,''),s=d+'T'+t.replace(':','')+'00';return `<div class="row"><a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Eat a meal and drink water')}&dates=${s}/${s}&recur=RRULE:FREQ%3DDAILY">Calendar: ${t} daily</a></div>`}).join('');
-nag()}
+week();nag()}
+function week(){const from=day(new Date(Date.now()-6*864e5)),days={};S.entries.filter(e=>e.date>=from&&e.date<=day()).forEach(e=>{const d=days[e.date]??={k:0,p:0};d.k+=num(e.kcal);d.p+=num(e.p)});
+const v=Object.values(days),n=v.length,w=S.weights.filter(x=>x.date>=from).sort((a,b)=>a.date.localeCompare(b.date));
+$('week').innerHTML=n?`<p>Average on ${n} logged day${n>1?'s':''}: <b>${Math.round(v.reduce((a,d)=>a+d.k,0)/n)} kcal</b>, <b>${r(v.reduce((a,d)=>a+d.p,0)/n)} g protein</b><br>Days at ${C.lo}+ kcal: ${v.filter(d=>d.k>=C.lo).length}${w.length>1?`<br>Weight change: ${r(w.at(-1).kg-w[0].kg)} kg`:''}</p>`:'<p class="mut">No meals logged in the last 7 days.</p>'}
 let today=day();const sent={};
 function nag(){if(day()!=today){today=day();$('date').value=today;return render()}
 const n=new Date(),now=n.toTimeString().slice(0,5),due=times().filter(t=>t<=now).length,meals=S.entries.filter(e=>e.date==today).length,msgs=[];
 if(meals<due)msgs.push(['meal'+due,'Did you forget to eat? '+CHEER[due%3]]);
 const want=Math.min(8,Math.floor((n.getHours()-7)/2));
 if(n.getHours()<22&&(S.water[today]||0)<want)msgs.push(['water'+want,'Time for a glass of water.']);
-$('nag').textContent=msgs.map(m=>m[1]).join(' ');
+$('nag').textContent=[...msgs.map(m=>m[1]),S.entries.length>10&&Date.now()-(S.lastBackup||0)>7*864e5?'Back up your log: tap Export JSON below.':''].join(' ').trim();
 if(window.Notification?.permission=='granted')msgs.forEach(([k,text])=>{if(sent[today+k])return;sent[today+k]=1;navigator.serviceWorker?.ready.then(g=>g.showNotification('BulkTrack',{body:text,icon:'icon-192.png',tag:k.slice(0,4)}))})}
 document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
 if(d.q)log(QUICK[d.q]);
@@ -266,6 +276,9 @@ if(d.again){const o=S.entries.find(x=>x.id==d.again);if(o)log({name:o.name,kcal:
 if(d.water){const k=$('date').value;S.water[k]=Math.max(0,(S.water[k]||0)+ +d.water);save()}});
 $('times').onchange=()=>{C.times=$('times').value;save()};
 $('perm').onclick=async()=>{if(!window.Notification)return err('This browser does not support notifications. Use the calendar buttons.');if(await Notification.requestPermission()!='granted')return err('Notifications are blocked. Turn them on in Chrome site settings.');err('');nag()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.edit){const x=S.entries.find(q=>q.id==d.edit);b.closest('.item').outerHTML=`<div class="item" data-eid="${esc(x.id)}"><label>Name<input data-k="name" value="${esc(x.name)}"></label><div class="row">${F.map((k,i)=>`<label>${L[i]}<input type="number" data-k="${k}" value="${+x[k]}"></label>`).join('')}</div><button class="pri" data-done="1">Save changes</button></div>`}
+if(d.done){const box=b.closest('[data-eid]'),x=S.entries.find(q=>q.id==box.dataset.eid);x.name=box.querySelector('[data-k=name]').value||x.name;F.forEach(k=>x[k]=num(box.querySelector(`[data-k=${k}]`).value));save()}});
 setInterval(nag,60000);document.addEventListener('visibilitychange',()=>document.hidden||nag());
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
