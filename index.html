@@ -10,10 +10,11 @@
 <title>BulkTrack Kerala</title>
 <style>
 :root{color-scheme:light;--bg:#f1f6ec;--card:#fff;--ink:#102018;--mut:#4d5f53;--leaf:#12533a;--tur:#f2b705;--red:#b3261e;--line:#c5d5c6}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c1811;--card:#15261c;--ink:#eff6ea;--mut:#a9bcae;--leaf:#2f8a62;--line:#2e4738;--red:#ff8d84}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1811;--card:#15261c;--ink:#eff6ea;--mut:#a9bcae;--leaf:#2f8a62;--line:#2e4738;--red:#ff8d84}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1811;--card:#15261c;--ink:#eff6ea;--mut:#a9bcae;--leaf:#2f8a62;--line:#2e4738;--red:#ff8d84}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Noto Sans Malayalam",sans-serif;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-header{background:#12372a;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:6px solid var(--tur);display:flex;justify-content:space-between;align-items:center}
+header{background:#12372a;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:6px solid var(--tur);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 h1{font-size:1.25rem;margin:0}h2{font-size:1.1rem;margin:0 0 8px}
 main{max-width:560px;margin:auto;padding:12px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -41,16 +42,19 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 </style>
 </head>
 <body>
-<header><h1>BulkTrack Kerala</h1><button class="sm" id="who"></button><button class="sm" id="gear">Settings</button></header>
+<header><h1>BulkTrack Kerala</h1><button class="sm" id="who"></button><button class="sm" id="theme" aria-label="Dark or light">◐</button><button class="sm" id="gear">Settings</button></header>
 <main>
 <div id="msg" class="err" role="alert"></div>
 
 <div data-tab="today">
 <div id="nag" class="err" role="status"></div>
+<section><details><summary style="min-height:32px;font-weight:700;cursor:pointer">What this app can do</summary><ul><li><b>Add a meal:</b> Take or upload up to 5 photos, type or speak a note, then tap Analyse meal. Needs your own Gemini key.</li><li><b>Recipes:</b> Save recipe as batch turns a recipe screenshot or voice note into a per-serving batch.</li><li><b>Batches:</b> Log saved food in one tap. Edit sets portions left and the date cooked.</li><li><b>Quick add and water:</b> One tap for milk, banana, egg, peanuts, recent foods and water.</li><li><b>Food log:</b> Change the date to see past days. Edit or delete any entry.</li><li><b>Tips:</b> Eat next, Recommendations and streaks follow your settings and food log.</li><li><b>Weight:</b> Log weight, see the trend, goal date and weekly summary.</li><li><b>Reminders:</b> Set meal times. For reminders while the app is closed, use the calendar buttons.</li><li><b>Two people:</b> Tap the name at the top to switch profiles.</li><li><b>Settings:</b> Gain or lose goal, targets, weights, Gemini key and Demo mode. ◐ changes dark or light.</li><li><b>Backup:</b> Export JSON saves your data and Import JSON restores it. CSV is for spreadsheets.</li><li><b>Remember:</b> All food numbers are estimates, not medical advice.</li></ul></details></section>
 <section>
  <div class="row"><label>Date<input type="date" id="date"></label></div>
  <div id="sum"></div>
 </section>
+<section><h2>Eat next</h2><div id="streak"></div><div id="next"></div></section>
+<section><h2>Recommendations</h2><div id="tips"></div></section>
 <section><h2>Quick add</h2><div id="quick"></div>
  <div class="row"><div id="water"></div><button class="sm" data-water="1">+1 glass</button><button class="sm" data-water="-1">Undo</button></div>
 </section>
@@ -88,7 +92,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
  <div class="row"><label>kg<input id="kg" type="number" step="0.1" inputmode="decimal"></label><label>Date<input id="kgd" type="date"></label></div>
  <button class="pri" id="kgs">Log weight</button>
 </section>
-<section><h2>Last 7 days</h2><div id="week"></div></section>
+<section><h2>Weekly summary</h2><div id="week"></div></section>
 <section><h2>Weekly average</h2><div id="chart"></div><div id="wl"></div></section>
 </div>
 </main>
@@ -104,6 +108,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <label>My goal<select id="mode"><option value="gain">Gain weight</option><option value="loss">Lose weight</option></select></label>
 <div class="row"><label>Min kcal<input type="number" id="lo"></label><label>Max kcal<input type="number" id="hi"></label></div>
 <div class="row"><label>Protein g<input type="number" id="pt"></label><label>Start kg<input type="number" id="start" step="0.1"></label><label>Goal kg<input type="number" id="goal" step="0.1"></label></div>
+<div class="row"><label>Fibre target g<input type="number" id="fibt"></label><label>Sugar limit g<input type="number" id="sugt"></label></div>
 <label>Model<input id="model"></label>
 <div class="row"><button id="cancel">Cancel</button><button class="pri" id="save">Save settings</button></div>
 </dialog>
@@ -127,6 +132,7 @@ let key='';try{key=localStorage.getItem('bt_key')||''}catch(e){}
 if(S.cfg.model=='gemini-flash-latest')S.cfg.model='gemini-3.5-flash-lite';
 S.cfg.mode??=S.cfg.goal<S.cfg.start?'loss':'gain';
 S.cfg.pname||='Person '+PRO;
+S.cfg.fibt??=25;S.cfg.sugt??=90;
 const losing=()=>S.cfg.mode=='loss';
 const C=S.cfg, err=t=>{$('msg').textContent=t;if(t)scrollTo(0,0)};
 function save(){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){err('Could not save: browser storage is full or blocked. Export a backup now.')}render()}
@@ -156,7 +162,8 @@ $('chart').innerHTML=pts.length?`<svg viewBox="0 0 320 160" width="100%" role="i
 $('wl').innerHTML=w.reverse().slice(0,8).map(e=>`<div class="item row"><span>${esc(e.date)}: ${+e.kg} kg</span><button class="sm" data-wdel="${esc(e.date)}">Delete</button></div>`).join('');extra()}
 
 function go(n){document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!=n);document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==n));scrollTo(0,0)}
-function log(o,m=1){if(o.left!=null)o.left=Math.max(0,r(o.left-m));S.entries.push({id:uid(),date:$('date').value,name:o.name,...Object.fromEntries(F.map(k=>[k,r(num(o[k])*m)]))});err('');save();go('today')}
+const extras=(o,m=1)=>Object.fromEntries(['fib','sug'].filter(k=>o[k]!=null).map(k=>[k,r(num(o[k])*m)]));
+function log(o,m=1){if(o.left!=null)o.left=Math.max(0,r(o.left-m));S.entries.push({id:uid(),date:$('date').value,name:o.name,...extras(o,m),...Object.fromEntries(F.map(k=>[k,r(num(o[k])*m)]))});err('');save();go('today')}
 
 let last=null;
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -192,7 +199,7 @@ $('lang').onchange=e=>{C.lang=e.target.value;rec?.stop();save()};
 
 const SYS="You are a nutrition analyst specializing in Kerala/South Indian home cooking and bulk meal prep for {WHO}. Estimate dishes, likely ingredients, hidden cooking fats (coconut oil, ghee, coconut milk/grated coconut), realistic gram ranges, and macros (calories, protein, carbs, fat). If the user notes multi-day batch prep (e.g., '3 days batch'), return both total batch macros and per-serving macros. Mention photo-based uncertainty clearly, give confidence level, and add 1-2 brief tips to improve accuracy.";
 const T={type:'STRING'},N={type:'NUMBER'},A=items=>({type:'ARRAY',items}),O=p=>({type:'OBJECT',properties:p,required:Object.keys(p)});
-const M=O({kcal:N,protein:N,carbs:N,fat:N});
+const M=O({kcal:N,protein:N,carbs:N,fat:N,fiber:N,sugar:N});
 const SCHEMA=O({title:T,dishes:A(O({name:T,ingredients:A(T),hidden_fats:T,grams_min:N,grams_max:N})),servings:N,total:M,per_serving:M,confidence:{type:'STRING',enum:['low','medium','high']},uncertainty:T,tips:A(T)});
 const SAMPLE={title:'Sample: chicken thigh curry + rice (3 day batch)',dishes:[{name:'Chicken thigh curry',ingredients:['chicken thigh','onion','tomato','coconut milk'],hidden_fats:'Coconut oil and coconut milk',grams_min:650,grams_max:800},{name:'Matta rice, cooked',ingredients:['matta rice'],hidden_fats:'None likely',grams_min:750,grams_max:900}],servings:3,total:{kcal:2550,protein:135,carbs:270,fat:102},per_serving:{kcal:850,protein:45,carbs:90,fat:34},confidence:'medium',uncertainty:'This is fixed sample data, not an analysis of your photo.',tips:['Say the raw weight of chicken and rice.','Count spoons of oil used.']};
 
@@ -216,7 +223,7 @@ finally{clearTimeout(tm);busy=false;btn.textContent=label}}
 $('go').onclick=()=>run(false);$('rec').onclick=()=>run(true);
 function addBatch(a){const n=num($('serv').value)||num(a.servings)||1,t=a.total;
 S.presets.unshift(P(`${a.title} (1 of ${n} servings)`,r(num(t.kcal)/n),r(num(t.protein)/n),r(num(t.carbs)/n),r(num(t.fat)/n)));
-S.presets[0].made=day();clearPics();$('note').value=$('serv').value='';save();go('lib')}
+S.presets[0].made=day();Object.assign(S.presets[0],{fib:r(num(t.fiber)/n),sug:r(num(t.sugar)/n)});clearPics();$('note').value=$('serv').value='';save();go('lib')}
 
 function show(a){const tot={kcal:num(a.total.kcal),p:num(a.total.protein),c:num(a.total.carbs),f:num(a.total.fat)};let div=Math.max(1,num(a.servings));
 const el=$('res');el.hidden=false;
@@ -228,7 +235,7 @@ el.innerHTML=`<h2>${esc(a.title)}</h2><p><b>Confidence: ${esc(a.confidence)}.</b
 <div class="row">${F.slice(0,2).map((k,i)=>`<label>${L[i]}<input type="number" id="m_${k}"></label>`).join('')}</div><div class="row">${F.slice(2).map((k,i)=>`<label>${L[i+2]}<input type="number" id="m_${k}"></label>`).join('')}</div>
 <div id="nud"></div><small>Tips: ${esc(a.tips.join(' '))}</small>
 <div class="row"><button class="pri" id="sv">Add to log</button><button id="sp">Save as batch</button></div>`;
-const cur=()=>({name:$('nm').value||a.title,...Object.fromEntries(F.map(k=>[k,num($('m_'+k).value)]))});
+const cur=()=>({name:$('nm').value||a.title,fib:r(num(a.total.fiber)/div),sug:r(num(a.total.sugar)/div),...Object.fromEntries(F.map(k=>[k,num($('m_'+k).value)]))});
 const after=()=>{const t=totals(),c=cur();F.forEach(k=>t[k]+=c[k]);$('nud').innerHTML='<b>After this meal:</b>'+nudge(t)};
 const calc=()=>{F.forEach(k=>$('m_'+k).value=r(tot[k]/div));after()};
 const sync=()=>{$('div').value=Number.isInteger(div)&&div<=6?div:0;$('cus').value=div;calc()};
@@ -242,7 +249,7 @@ sync();el.scrollIntoView()}
 $('date').value=$('kgd').value=day();$('date').onchange=()=>{if(!$('date').value)$('date').value=day();$('res').hidden=true;render()};
 $('lang').value=C.lang;
 $('kgs').onclick=()=>{const kg=+$('kg').value,date=$('kgd').value;if(!(kg>20&&kg<200)||!date)return err('Enter a weight in kg and a date.');S.weights=S.weights.filter(w=>w.date!=date).concat({date,kg});$('kg').value='';err('');save()};
-const ids=['lo','hi','pt','start','goal'];
+const ids=['lo','hi','pt','start','goal','fibt','sugt'];
 $('gear').onclick=()=>{ids.forEach(i=>$(i).value=C[i]);$('model').value=C.model;$('mode').value=C.mode;$('pname').value=C.pname;$('demo').checked=C.demo;$('key').value=key;$('set').showModal()};
 $('cancel').onclick=()=>$('set').close();
 $('who').onclick=()=>{try{localStorage.setItem('bt_profile',PRO=='1'?'2':'1');location.reload()}catch(e){err('Browser storage is blocked, so profiles cannot be switched.')}};
@@ -256,34 +263,81 @@ $('xc').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;r
 dl(`bulktrack-${day()}.csv`,'\ufeff'+[['type','date','name','kcal','protein','carbs','fat','weight_kg'],...S.entries.map(e=>['meal',e.date,e.name,e.kcal,e.p,e.c,e.f,'']),...S.weights.map(w=>['weight',w.date,'','','','','',w.kg])].map(a=>a.map(q).join(',')).join('\n'),'text/csv')};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.entries)||!Array.isArray(d.weights))throw 0;
 const merge=(a,b,k)=>[...new Map([...a,...b].map(x=>[x[k],x])).values()],ok=x=>/^\d{4}-\d\d-\d\d$/.test(x.date);
-S.entries=merge(S.entries,d.entries.filter(ok),'id');S.weights=merge(S.weights,d.weights.filter(ok),'date');for(const k in d.water||{})S.water[k]=num(d.water[k]);S.presets=merge(S.presets,(d.presets||[]).map(p=>({id:String(p.id),name:String(p.name),left:p.left==null?null:num(p.left),made:String(p.made||''),...Object.fromEntries(F.map(k=>[k,num(p[k])]))})),'id');save();err('')}catch(x){err('Import failed: choose a BulkTrack JSON backup.')}e.target.value=''};
-const QUICK=[P('Milk, 1 glass',160,8,12,9),P('Banana',105,1,27,0),P('Boiled egg',70,6,0,5),P('Peanuts, 30 g',170,8,5,14)];
+S.entries=merge(S.entries,d.entries.filter(ok),'id');S.weights=merge(S.weights,d.weights.filter(ok),'date');for(const k in d.water||{})S.water[k]=num(d.water[k]);S.presets=merge(S.presets,(d.presets||[]).map(p=>({id:String(p.id),name:String(p.name),...extras(p),left:p.left==null?null:num(p.left),made:String(p.made||''),...Object.fromEntries(F.map(k=>[k,num(p[k])]))})),'id');save();err('')}catch(x){err('Import failed: choose a BulkTrack JSON backup.')}e.target.value=''};
+const QUICK=[{...P('Milk, 1 glass',160,8,12,9),fib:0,sug:12},{...P('Banana',105,1,27,0),fib:3,sug:14},{...P('Boiled egg',70,6,0,5),fib:0,sug:0},{...P('Peanuts, 30 g',170,8,5,14),fib:2.5,sug:1}];
 const CHEER=['Small meals count. Eat something now.','One more snack gets you closer to your goal.','Steady days build weight. Keep going.'];
 S.water??={};C.times??='09:00,13:00,16:30,20:00';
 const times=()=>C.times.split(',').map(s=>s.trim()).filter(s=>/^([01]?\d|2[0-3]):[0-5]\d$/.test(s)).map(s=>s.padStart(5,'0')).sort();
 function boxInfo(p){const age=p.made?Math.round((new Date(day())-new Date(p.made))/864e5):0,old=age>(/rice|biryani|mandi/i.test(p.name)?1:3);
 return (p.left!=null?`<br><small>${+p.left} portions left in box</small>`:'')+(p.made&&p.left!==0?`<br><small${old?' style="color:var(--red)"':''}>Cooked ${esc(p.made)}${old?'. Too old for the fridge: throw it out unless it was frozen.':''}</small>`:'')}
-function extra(){
+function tips(){const date=$('date').value,list=S.entries.filter(e=>e.date==date),t=totals(),out=[],loss=C.type?C.type=='loss':C.mode=='loss';
+if(!list.length){$('tips').innerHTML='<p class="mut">Log a meal to get tips.</p>';return}
+const top=(a,k)=>esc([...a].sort((x,y)=>num(y[k])-num(x[k]))[0].name);
+if(t.kcal>C.hi)out.push(`Most calories today came from ${top(list,'kcal')}.`);
+const late=date<day()||new Date().getHours()>=20;
+if(t.p<C.pt)out.push(`Protein is ${r(C.pt-t.p)} g short. Add eggs, fish, chicken, curd, cherupayar or kadala.`);
+if(t.kcal>C.hi)out.push(loss?'Over your calorie budget. Next time cut back on fried food, oil, coconut and large rice servings. Don’t skip meals to make up for it.':'Above your calorie range. One day is fine; watch your weekly weight trend.');
+else if(t.kcal<C.lo){if(!loss)out.push(`${Math.round(C.lo-t.kcal)} kcal still to eat. Try milk, banana, peanuts or an extra serving of rice.`);else if(late&&t.kcal<1200)out.push('You have logged very little today. Eat a proper meal, and don’t skip meals to lose weight.')}
+const info=list.filter(e=>e.fib!=null),sum=k=>info.reduce((a,e)=>a+num(e[k]),0);
+if(info.length){const fib=sum('fib'),sug=sum('sug');
+if(fib<C.fibt)out.push(`Fibre is about ${r(fib)} g of ${C.fibt} g. Add vegetables, thoran, pulses or fruit.`);
+if(sug>C.sugt)out.push(`Sugar is about ${r(sug)} g, over your ${C.sugt} g limit. Most came from ${top(info,'sug')}. Cut back on sweet drinks, sugar in tea and sweets.`)}
+$('tips').innerHTML=(out.length?'<ul>'+out.map(x=>`<li>${x}</li>`).join('')+'</ul>':'<p>Looking good so far.</p>')+`<small>Fibre and sugar known for ${info.length} of ${list.length} foods. General tips, not medical advice.</small>`}
+function eatNext(){const t=totals(),k=C.hi-t.kcal,p=Math.max(0,C.pt-t.p),loss=C.type?C.type=='loss':C.mode=='loss';
+const ok=S.presets.filter(x=>{const age=x.made?(new Date(day())-new Date(x.made))/864e5:0;return x.kcal>0&&x.left!==0&&age<=(/rice|biryani|mandi/i.test(x.name)?1:3)&&x.kcal<=k+(loss?0:150)});
+const score=x=>loss?x.p/x.kcal:Math.min(x.p,p)/(p||1)+Math.min(x.kcal,k)/k;
+$('next').innerHTML=k<=0?'<p>You have reached your calorie limit for this day.</p>':ok.sort((a,b)=>score(b)-score(a)).slice(0,3).map(x=>`<div class="row"><button data-eat="${esc(x.id)}">+ ${esc(x.name)} (${x.kcal} kcal, ${x.p} g protein)</button></div>`).join('')||'<p class="mut">No saved batch fits what is left.</p>'}
+function streak(){const by={};S.entries.forEach(e=>{const d=by[e.date]??={k:0,p:0};d.k+=num(e.kcal);d.p+=num(e.p)});
+const run=ok=>{const d=new Date();d.setHours(12,0,0,0);if(!ok(by[day(d)]))d.setDate(d.getDate()-1);let n=0;while(ok(by[day(d)])){n++;d.setDate(d.getDate()-1)}return n};
+$('streak').innerHTML=`<p>🔥 Logging streak: <b>${run(x=>!!x)}</b> days. On target: <b>${run(x=>!!x&&x.k>=C.lo&&x.k<=C.hi&&x.p>=C.pt)}</b> days.</p>`}
+function goalDate(){const loss=C.type?C.type=='loss':C.mode=='loss',w=S.weights.filter(x=>x.date>=day(new Date(Date.now()-42*864e5))).sort((a,b)=>a.date.localeCompare(b.date));
+let msg='Log your weight over at least 2 weeks to see an estimated goal date.';
+if(w.length>1){const days=(new Date(w.at(-1).date)-new Date(w[0].date))/864e5,now=+w.at(-1).kg,left=(C.goal-now)*(loss?-1:1);
+if(left<=0)msg='Goal reached.';else if(days>=14){const rate=(now-w[0].kg)/days*(loss?-1:1);
+msg=rate>0&&left/rate<730?`At this pace (${r(rate*7)} kg a week) you reach ${C.goal} kg around ${new Date(Date.now()+left/rate*864e5).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}.`:'No goal date yet: your weight is not moving towards the goal.';
+if(loss&&rate*7>1)msg+=' That is fast weight loss. Check with a doctor.'}}
+$('prog').insertAdjacentHTML('beforeend',`<p>${msg}</p>`)}
+$('theme').onclick=()=>{const el=document.documentElement,dark=el.dataset.theme?el.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;el.dataset.theme=dark?'light':'dark';try{localStorage.setItem('bt_theme',el.dataset.theme)}catch(e){}};
+try{const th=localStorage.getItem('bt_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
+document.addEventListener('click',e=>{const id=e.target.closest('button')?.dataset.eat;if(id){const x=S.presets.find(q=>q.id==id);if(x)log(x)}});
+function extra(){tips();eatNext();streak();goalDate();
 const recent=[...new Map(S.entries.map(e=>[e.name,e])).values()].slice(-3);
 $('quick').innerHTML=QUICK.map((q,i)=>`<div class="row"><button data-q="${i}">+ ${q.name} (${q.kcal} kcal)</button></div>`).join('')+recent.map(e=>`<div class="row"><button data-again="${esc(e.id)}">Again: ${esc(e.name)}</button></div>`).join('');
 $('water').textContent=`Water: ${S.water[$('date').value]||0} / 8 glasses`;
 $('times').value=C.times;
 $('cal').innerHTML=times().map(t=>{const d=day().replace(/-/g,''),s=d+'T'+t.replace(':','')+'00';return `<div class="row"><a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Eat a meal and drink water')}&dates=${s}/${s}&recur=RRULE:FREQ%3DDAILY">Calendar: ${t} daily</a></div>`}).join('');
 week();nag()}
-function week(){const from=day(new Date(Date.now()-6*864e5)),days={};S.entries.filter(e=>e.date>=from&&e.date<=day()).forEach(e=>{const d=days[e.date]??={k:0,p:0};d.k+=num(e.kcal);d.p+=num(e.p)});
-const v=Object.values(days),n=v.length,w=S.weights.filter(x=>x.date>=from).sort((a,b)=>a.date.localeCompare(b.date));
-$('week').innerHTML=n?`<p>Average on ${n} logged day${n>1?'s':''}: <b>${Math.round(v.reduce((a,d)=>a+d.k,0)/n)} kcal</b>, <b>${r(v.reduce((a,d)=>a+d.p,0)/n)} g protein</b><br>${losing()?`Days at or under ${C.hi} kcal: ${v.filter(d=>d.k<=C.hi).length}`:`Days at ${C.lo}+ kcal: ${v.filter(d=>d.k>=C.lo).length}`}${w.length>1?`<br>Weight change: ${r(w.at(-1).kg-w[0].kg)} kg`:''}</p>`:'<p class="mut">No meals logged in the last 7 days.</p>'}
+function week(){const loss=C.type?C.type=='loss':C.mode=='loss',at=n=>day(new Date(Date.now()-n*864e5));
+const stats=(from,to)=>{const list=S.entries.filter(e=>e.date>=from&&e.date<=to),d={};list.forEach(e=>{const x=d[e.date]??={kcal:0,p:0,fib:0,sug:0,k:0};x.kcal+=num(e.kcal);x.p+=num(e.p);if(e.fib!=null){x.fib+=num(e.fib);x.sug+=num(e.sug);x.k=1}});
+const v=Object.values(d),known=v.filter(x=>x.k),avg=(a,k)=>a.length?a.reduce((s,x)=>s+x[k],0)/a.length:null;
+return {list,v,n:v.length,kcal:avg(v,'kcal'),p:avg(v,'p'),fib:avg(known,'fib'),sug:avg(known,'sug')}};
+const a=stats(at(6),at(0)),b=stats(at(13),at(7));
+if(!a.n){$('week').innerHTML='<p class="mut">No meals logged in the last 7 days.</p>';return}
+const w=S.weights.filter(x=>x.date>=at(13)).sort((x,y)=>x.date.localeCompare(y.date)),ch=w.length>1?r(w.at(-1).kg-w[0].kg):null;
+const foods={};a.list.forEach(e=>foods[e.name]=(foods[e.name]||0)+1);
+const over=a.v.filter(x=>x.kcal>C.hi).length,under=a.v.filter(x=>x.kcal<C.lo).length,adv=[];
+if(a.n<5)adv.push('Log at least 5 days for a reliable summary.');
+if(a.p<C.pt)adv.push(`Protein averaged ${r(C.pt-a.p)} g under target. Add one protein food each day.`);
+if(loss&&a.kcal>C.hi)adv.push('Calories averaged above budget. Cut back on fried food, oil and sweet drinks.');
+if(loss&&a.kcal<1200)adv.push('Logged calories are very low. Eat regular meals, and see a doctor if this is all you are eating.');
+if(!loss&&a.kcal<C.lo)adv.push('Calories averaged below target. Add one snack or a shake each day.');
+if(a.fib!=null&&a.fib<C.fibt)adv.push('Fibre is low. Add vegetables, pulses and fruit.');
+if(a.sug!=null&&a.sug>C.sugt)adv.push('Sugar is above your limit. Cut back on sweets and sweet drinks.');
+if(ch!=null&&(loss?ch>=0:ch<=0))adv.push('Your weight has not moved the right way in the logged period. Give it 2 to 3 weeks, then review your calories.');
+$('week').innerHTML=`<p>${a.n} days logged<br><b>${Math.round(a.kcal)} kcal</b> a day (target ${C.lo}–${C.hi})${b.n?`, ${Math.round(a.kcal-b.kcal)>=0?'up':'down'} ${Math.abs(Math.round(a.kcal-b.kcal))} on the week before`:''}<br><b>${r(a.p)} g protein</b> (target ${C.pt})<br>${a.fib!=null?`Fibre ${r(a.fib)} g, sugar ${r(a.sug)} g<br>`:''}${over} days over range, ${under} days under${ch!=null?`<br>Weight change (2 weeks): ${ch} kg`:''}</p>
+<p>Eaten most: ${Object.entries(foods).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,c])=>`${esc(k)} (${c}×)`).join(', ')}</p><ul>${(adv.length?adv:['On track this week. Keep going.']).map(x=>`<li>${x}</li>`).join('')}</ul>`}
 let today=day();const sent={};
 function nag(){if(day()!=today){today=day();$('date').value=today;return render()}
 const n=new Date(),now=n.toTimeString().slice(0,5),due=times().filter(t=>t<=now).length,meals=S.entries.filter(e=>e.date==today).length,msgs=[];
 if(meals<due)msgs.push(['meal'+due,losing()?'Meal time. Remember to log what you eat.':'Did you forget to eat? '+CHEER[due%3]]);
 const want=Math.min(8,Math.floor((n.getHours()-7)/2));
 if(n.getHours()<22&&(S.water[today]||0)<want)msgs.push(['water'+want,'Time for a glass of water.']);
+if(!S.weights.some(x=>x.date>day(new Date(Date.now()-7*864e5))))msgs.push(['weight','Time for your weekly weigh-in.']);
 $('nag').textContent=[...msgs.map(m=>m[1]),S.entries.length>10&&Date.now()-(S.lastBackup||0)>7*864e5?'Back up your log: tap Export JSON below.':''].join(' ').trim();
 if(window.Notification?.permission=='granted')msgs.forEach(([k,text])=>{if(sent[today+k])return;sent[today+k]=1;navigator.serviceWorker?.ready.then(g=>g.showNotification('BulkTrack',{body:text,icon:'icon-192.png',tag:k.slice(0,4)}))})}
 document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
 if(d.q)log(QUICK[d.q]);
-if(d.again){const o=S.entries.find(x=>x.id==d.again);if(o)log({name:o.name,kcal:o.kcal,p:o.p,c:o.c,f:o.f})}
+if(d.again){const o=S.entries.find(x=>x.id==d.again);if(o)log(o)}
 if(d.water){const k=$('date').value;S.water[k]=Math.max(0,(S.water[k]||0)+ +d.water);save()}});
 $('times').onchange=()=>{C.times=$('times').value;save()};
 $('perm').onclick=async()=>{if(!window.Notification)return err('This browser does not support notifications. Use the calendar buttons.');if(await Notification.requestPermission()!='granted')return err('Notifications are blocked. Turn them on in Chrome site settings.');err('');nag()};
