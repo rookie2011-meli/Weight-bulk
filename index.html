@@ -41,7 +41,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 </style>
 </head>
 <body>
-<header><h1>BulkTrack Kerala</h1><button class="sm" id="gear">Settings</button></header>
+<header><h1>BulkTrack Kerala</h1><button class="sm" id="who"></button><button class="sm" id="gear">Settings</button></header>
 <main>
 <div id="msg" class="err" role="alert"></div>
 
@@ -84,7 +84,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <div data-tab="lib" hidden><section><h2>Saved batches</h2><small>Starter values are rough estimates per portion. Edit them to match your recipe.</small><div class="row"><button id="newp">Add a preset</button></div><div id="lib"></div></section></div>
 
 <div data-tab="wt" hidden>
-<section><h2>Weight gain</h2><div id="prog"></div>
+<section><h2 id="wtitle">Weight</h2><div id="prog"></div>
  <div class="row"><label>kg<input id="kg" type="number" step="0.1" inputmode="decimal"></label><label>Date<input id="kgd" type="date"></label></div>
  <button class="pri" id="kgs">Log weight</button>
 </section>
@@ -100,6 +100,8 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <label>Gemini API key<input id="key" type="password" autocomplete="off"></label>
 <small>Privacy: the key is saved unencrypted in this browser’s localStorage, so don’t use a shared device. Photos and notes are sent to Google when you analyse; free-tier data may be used to improve Google’s products. The key is never included in backups.</small>
 <div class="row"><input type="checkbox" id="demo"><span>Demo mode (sample result, no key needed)</span></div>
+<label>Profile name<input id="pname" maxlength="12"></label>
+<label>My goal<select id="mode"><option value="gain">Gain weight</option><option value="loss">Lose weight</option></select></label>
 <div class="row"><label>Min kcal<input type="number" id="lo"></label><label>Max kcal<input type="number" id="hi"></label></div>
 <div class="row"><label>Protein g<input type="number" id="pt"></label><label>Start kg<input type="number" id="start" step="0.1"></label><label>Goal kg<input type="number" id="goal" step="0.1"></label></div>
 <label>Model<input id="model"></label>
@@ -117,16 +119,21 @@ const P=(name,kcal,p,c,f)=>({id:uid(),name,kcal,p,c,f});
 let S={entries:[],weights:[],cfg:{},presets:[
 P('Kanji + cherupayar (1 bowl)',450,18,75,8),P('Chicken kondattam (150 g)',380,34,8,23),P('Beef kondattam (150 g)',430,35,7,29),
 P('Chicken biryani (1 plate)',750,35,90,27),P('Mandi + quarter alfaham',950,55,100,36),P('Chicken thigh, rice + curry',700,38,80,24),P('Oats, 2 eggs + 2 bread',600,30,70,22)]};
-try{Object.assign(S,JSON.parse(localStorage.getItem('bulktrack'))||{})}catch(e){}
+let PRO='1';try{if(localStorage.getItem('bt_profile')=='2')PRO='2'}catch(e){}
+const STORE=PRO=='2'?'bulktrack2':'bulktrack';
+try{Object.assign(S,JSON.parse(localStorage.getItem(STORE))||{})}catch(e){}
 S.cfg={lo:2100,hi:2500,pt:100,start:46,goal:56,model:'gemini-3.5-flash-lite',demo:true,lang:'ml-IN',...S.cfg};
 let key='';try{key=localStorage.getItem('bt_key')||''}catch(e){}
 if(S.cfg.model=='gemini-flash-latest')S.cfg.model='gemini-3.5-flash-lite';
+S.cfg.mode??=S.cfg.goal<S.cfg.start?'loss':'gain';
+S.cfg.pname||='Person '+PRO;
+const losing=()=>S.cfg.mode=='loss';
 const C=S.cfg, err=t=>{$('msg').textContent=t;if(t)scrollTo(0,0)};
-function save(){try{localStorage.setItem('bulktrack',JSON.stringify(S))}catch(e){err('Could not save: browser storage is full or blocked. Export a backup now.')}render()}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){err('Could not save: browser storage is full or blocked. Export a backup now.')}render()}
 
 const totals=()=>S.entries.filter(e=>e.date==$('date').value).reduce((a,e)=>(F.forEach(k=>a[k]+=num(e[k])),a),{kcal:0,p:0,c:0,f:0});
 function nudge(t){const lo=C.lo-t.kcal,hi=C.hi-t.kcal,p=C.pt-t.p;
-return `<p><b>${lo>0?`${Math.round(lo)}–${Math.round(hi)} kcal left to hit ${C.lo}–${C.hi}`:hi>=0?`In target range, ${Math.round(hi)} kcal to max`:`${Math.round(-hi)} kcal above max`}</b><br>${p>0?`Protein remaining today: ${r(p)} g`:'Protein target reached'}</p>`}
+return `<p><b>${losing()&&hi>=0?`${Math.round(hi)} kcal left before your ${C.hi} max`:lo>0?`${Math.round(lo)}–${Math.round(hi)} kcal left to hit ${C.lo}–${C.hi}`:hi>=0?`In target range, ${Math.round(hi)} kcal to max`:`${Math.round(-hi)} kcal above max`}</b><br>${p>0?`Protein remaining today: ${r(p)} g`:'Protein target reached'}</p>`}
 const bar=(v,max,extra='')=>`<div class="bar">${extra}<i style="width:${Math.min(100,v/max*100)}%;background:var(--leaf)"></i></div>`;
 
 function render(){
@@ -139,10 +146,11 @@ $('log').innerHTML=S.entries.filter(e=>e.date==$('date').value).map(e=>`<div cla
 $('lib').innerHTML=S.presets.map(p=>`<div class="item" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${p.kcal} kcal, P ${p.p}, C ${p.c}, F ${p.f} per portion</small>${boxInfo(p)}
 <div class="row"><label>Portions<input type="number" value="1" min="0.25" step="0.25"></label><button class="pri" data-act="log">Log</button><button class="sm" data-act="edit">Edit</button><button class="sm" data-act="rm">Remove</button></div></div>`).join('');
 const w=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date)),now=w.length?w.at(-1).kg:C.start,pc=Math.max(0,Math.min(1,(now-C.start)/(C.goal-C.start||1)));
-$('prog').innerHTML=`<span class="big">${now}</span> kg${bar(pc,1)}<div>${C.start} → ${C.goal} kg. <b>${r(Math.max(0,C.goal-now))} kg to go</b></div>`;
+$('who').textContent=S.cfg.pname+' ⇄';$('wtitle').textContent=losing()?'Weight loss':'Weight gain';
+$('prog').innerHTML=`<span class="big">${now}</span> kg${bar(pc,1)}<div>${C.start} → ${C.goal} kg. <b>${r(Math.max(0,losing()?now-C.goal:C.goal-now))} kg to go</b></div>`;
 const wk={};w.forEach(e=>{const m=new Date(e.date+'T12:00');m.setDate(m.getDate()-(m.getDay()+6)%7);(wk[day(m)]??=[]).push(+e.kg)});
 const pts=Object.entries(wk).slice(-10).map(([k,v])=>[k,r(v.reduce((a,b)=>a+b)/v.length)]);
-const lo=Math.min(C.start,...pts.map(q=>q[1])),hi=Math.max(C.goal,...pts.map(q=>q[1]));
+const lo=Math.min(C.start,C.goal,...pts.map(q=>q[1])),hi=Math.max(C.start,C.goal,...pts.map(q=>q[1]));
 const X=i=>pts.length>1?20+i*280/(pts.length-1):160,Y=v=>130-(v-lo)/(hi-lo||1)*110;
 $('chart').innerHTML=pts.length?`<svg viewBox="0 0 320 160" width="100%" role="img" aria-label="Weekly weight trend" fill="currentColor" font-size="11"><line x1="10" x2="310" y1="${Y(C.goal)}" y2="${Y(C.goal)}" stroke="#f2b705" stroke-dasharray="5"/><polyline fill="none" stroke="#2f8a62" stroke-width="4" points="${pts.map((q,i)=>X(i)+','+Y(q[1]))}"/>${pts.map((q,i)=>`<circle cx="${X(i)}" cy="${Y(q[1])}" r="4"/><text x="${X(i)}" y="${Y(q[1])-8}" text-anchor="middle">${q[1]}</text>`).join('')}<text x="10" y="155">${esc(pts[0][0])}</text><text x="310" y="155" text-anchor="end">${esc(pts.at(-1)[0])}</text></svg>`:'<p class="mut">Log your weight to start the trend.</p>';
 $('wl').innerHTML=w.reverse().slice(0,8).map(e=>`<div class="item row"><span>${esc(e.date)}: ${+e.kg} kg</span><button class="sm" data-wdel="${esc(e.date)}">Delete</button></div>`).join('');extra()}
@@ -182,7 +190,7 @@ rec.onend=()=>{rec=null;$('mic').textContent='Start voice note'};
 try{rec.start();$('mic').textContent='Stop recording';err('')}catch(e){rec=null;err(noVoice)}};
 $('lang').onchange=e=>{C.lang=e.target.value;rec?.stop();save()};
 
-const SYS="You are a nutrition analyst specializing in Kerala/South Indian home cooking and bulk meal prep for a user gaining weight from 46 kg to 56 kg (target 2,100-2,500 kcal/day, 95-100g protein). Estimate dishes, likely ingredients, hidden cooking fats (coconut oil, ghee, coconut milk/grated coconut), realistic gram ranges, and macros (calories, protein, carbs, fat). If the user notes multi-day batch prep (e.g., '3 days batch'), return both total batch macros and per-serving macros. Mention photo-based uncertainty clearly, give confidence level, and add 1-2 brief tips to improve accuracy.";
+const SYS="You are a nutrition analyst specializing in Kerala/South Indian home cooking and bulk meal prep for {WHO}. Estimate dishes, likely ingredients, hidden cooking fats (coconut oil, ghee, coconut milk/grated coconut), realistic gram ranges, and macros (calories, protein, carbs, fat). If the user notes multi-day batch prep (e.g., '3 days batch'), return both total batch macros and per-serving macros. Mention photo-based uncertainty clearly, give confidence level, and add 1-2 brief tips to improve accuracy.";
 const T={type:'STRING'},N={type:'NUMBER'},A=items=>({type:'ARRAY',items}),O=p=>({type:'OBJECT',properties:p,required:Object.keys(p)});
 const M=O({kcal:N,protein:N,carbs:N,fat:N});
 const SCHEMA=O({title:T,dishes:A(O({name:T,ingredients:A(T),hidden_fats:T,grams_min:N,grams_max:N})),servings:N,total:M,per_serving:M,confidence:{type:'STRING',enum:['low','medium','high']},uncertainty:T,tips:A(T)});
@@ -197,7 +205,7 @@ const parts=[{text:`${recipe?'This is a recipe (screenshot, typed or dictated), 
 imgs.forEach(s=>parts.push({inlineData:{mimeType:'image/jpeg',data:s.split(',')[1]}}));
 if(imgs.length>1)parts[0].text+=' The photos show parts, ingredients or labels of one meal: combine them without double counting and use any nutrition labels.';
 const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);
-try{const send=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:SYS}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA}})});
+try{const send=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:SYS.replace('{WHO}',`a user ${losing()?'losing':'gaining'} weight from ${C.start} kg to ${C.goal} kg (target ${C.lo}-${C.hi} kcal/day, ${C.pt}g protein)`)}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA}})});
  let res=await send();if(res.status==503){await new Promise(z=>setTimeout(z,4000));res=await send()}
  const j=await res.json().catch(()=>({}));
  if(!res.ok)return err(res.status==503?'Google’s model is busy. Your key is fine. Try again in a minute.':res.status==429?'Free limit reached. Wait a minute; if it continues, try after the daily reset.':res.status==404?'Model not found. Change the model name in Settings.':[400,401,403].includes(res.status)?`Gemini rejected the request (${res.status}): ${j.error?.message||''} Check your key in Settings.`:`Gemini error ${res.status}. Try again shortly.`);
@@ -235,12 +243,15 @@ $('date').value=$('kgd').value=day();$('date').onchange=()=>{if(!$('date').value
 $('lang').value=C.lang;
 $('kgs').onclick=()=>{const kg=+$('kg').value,date=$('kgd').value;if(!(kg>20&&kg<200)||!date)return err('Enter a weight in kg and a date.');S.weights=S.weights.filter(w=>w.date!=date).concat({date,kg});$('kg').value='';err('');save()};
 const ids=['lo','hi','pt','start','goal'];
-$('gear').onclick=()=>{ids.forEach(i=>$(i).value=C[i]);$('model').value=C.model;$('demo').checked=C.demo;$('key').value=key;$('set').showModal()};
+$('gear').onclick=()=>{ids.forEach(i=>$(i).value=C[i]);$('model').value=C.model;$('mode').value=C.mode;$('pname').value=C.pname;$('demo').checked=C.demo;$('key').value=key;$('set').showModal()};
 $('cancel').onclick=()=>$('set').close();
-$('save').onclick=()=>{ids.forEach(i=>C[i]=num($(i).value)||C[i]);if(C.hi<C.lo)[C.lo,C.hi]=[C.hi,C.lo];C.model=$('model').value.trim()||C.model;C.demo=$('demo').checked;key=$('key').value.trim();try{localStorage.setItem('bt_key',key)}catch(e){}$('set').close();err('');save()};
+$('who').onclick=()=>{try{localStorage.setItem('bt_profile',PRO=='1'?'2':'1');location.reload()}catch(e){err('Browser storage is blocked, so profiles cannot be switched.')}};
+$('save').onclick=()=>{const a=num($('start').value)||C.start,b=num($('goal').value)||C.goal;
+if($('mode').value=='loss'?b>=a:b<=a)return alert($('mode').value=='loss'?'To lose weight, the goal must be lower than the start weight.':'To gain weight, the goal must be higher than the start weight.');
+C.pname=$('pname').value.trim()||C.pname;ids.forEach(i=>C[i]=num($(i).value)||C[i]);if(C.hi<C.lo)[C.lo,C.hi]=[C.hi,C.lo];C.model=$('model').value.trim()||C.model;C.mode=$('mode').value;C.demo=$('demo').checked;key=$('key').value.trim();try{localStorage.setItem('bt_key',key)}catch(e){}$('set').close();err('');save()};
 
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$('xj').onclick=()=>(S.lastBackup=Date.now(),save(),dl(`bulktrack-${day()}.json`,JSON.stringify(S,null,1),'application/json'));
+$('xj').onclick=()=>(S.lastBackup=Date.now(),save(),dl(`bulktrack-${C.pname}-${day()}.json`,JSON.stringify(S,null,1),'application/json'));
 $('xc').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 dl(`bulktrack-${day()}.csv`,'\ufeff'+[['type','date','name','kcal','protein','carbs','fat','weight_kg'],...S.entries.map(e=>['meal',e.date,e.name,e.kcal,e.p,e.c,e.f,'']),...S.weights.map(w=>['weight',w.date,'','','','','',w.kg])].map(a=>a.map(q).join(',')).join('\n'),'text/csv')};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.entries)||!Array.isArray(d.weights))throw 0;
@@ -261,11 +272,11 @@ $('cal').innerHTML=times().map(t=>{const d=day().replace(/-/g,''),s=d+'T'+t.repl
 week();nag()}
 function week(){const from=day(new Date(Date.now()-6*864e5)),days={};S.entries.filter(e=>e.date>=from&&e.date<=day()).forEach(e=>{const d=days[e.date]??={k:0,p:0};d.k+=num(e.kcal);d.p+=num(e.p)});
 const v=Object.values(days),n=v.length,w=S.weights.filter(x=>x.date>=from).sort((a,b)=>a.date.localeCompare(b.date));
-$('week').innerHTML=n?`<p>Average on ${n} logged day${n>1?'s':''}: <b>${Math.round(v.reduce((a,d)=>a+d.k,0)/n)} kcal</b>, <b>${r(v.reduce((a,d)=>a+d.p,0)/n)} g protein</b><br>Days at ${C.lo}+ kcal: ${v.filter(d=>d.k>=C.lo).length}${w.length>1?`<br>Weight change: ${r(w.at(-1).kg-w[0].kg)} kg`:''}</p>`:'<p class="mut">No meals logged in the last 7 days.</p>'}
+$('week').innerHTML=n?`<p>Average on ${n} logged day${n>1?'s':''}: <b>${Math.round(v.reduce((a,d)=>a+d.k,0)/n)} kcal</b>, <b>${r(v.reduce((a,d)=>a+d.p,0)/n)} g protein</b><br>${losing()?`Days at or under ${C.hi} kcal: ${v.filter(d=>d.k<=C.hi).length}`:`Days at ${C.lo}+ kcal: ${v.filter(d=>d.k>=C.lo).length}`}${w.length>1?`<br>Weight change: ${r(w.at(-1).kg-w[0].kg)} kg`:''}</p>`:'<p class="mut">No meals logged in the last 7 days.</p>'}
 let today=day();const sent={};
 function nag(){if(day()!=today){today=day();$('date').value=today;return render()}
 const n=new Date(),now=n.toTimeString().slice(0,5),due=times().filter(t=>t<=now).length,meals=S.entries.filter(e=>e.date==today).length,msgs=[];
-if(meals<due)msgs.push(['meal'+due,'Did you forget to eat? '+CHEER[due%3]]);
+if(meals<due)msgs.push(['meal'+due,losing()?'Meal time. Remember to log what you eat.':'Did you forget to eat? '+CHEER[due%3]]);
 const want=Math.min(8,Math.floor((n.getHours()-7)/2));
 if(n.getHours()<22&&(S.water[today]||0)<want)msgs.push(['water'+want,'Time for a glass of water.']);
 $('nag').textContent=[...msgs.map(m=>m[1]),S.entries.length>10&&Date.now()-(S.lastBackup||0)>7*864e5?'Back up your log: tap Export JSON below.':''].join(' ').trim();
