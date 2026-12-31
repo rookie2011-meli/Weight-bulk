@@ -51,7 +51,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <section><details><summary style="min-height:32px;font-weight:700;cursor:pointer">What this app can do</summary><ul><li><b>Add a meal:</b> Take or upload up to 5 photos, type or speak a note, then tap Analyse meal. Needs your own Gemini key.</li><li><b>Recipes:</b> Save recipe as batch turns a recipe screenshot or voice note into a per-serving batch.</li><li><b>Batches:</b> Log saved food in one tap. Edit sets portions left and the date cooked.</li><li><b>Quick add and water:</b> One tap for milk, banana, egg, peanuts, recent foods and water.</li><li><b>Food log:</b> Change the date to see past days. Edit or delete any entry.</li><li><b>Tips:</b> Eat next, Recommendations and streaks follow your settings and food log.</li><li><b>Weight:</b> Log weight, see the trend, goal date and weekly summary.</li><li><b>Reminders:</b> Set meal times. For reminders while the app is closed, use the calendar buttons.</li><li><b>Two people:</b> Tap the name at the top to switch profiles.</li><li><b>Settings:</b> Gain or lose goal, targets, weights, Gemini key and Demo mode. ◐ changes dark or light.</li><li><b>Backup:</b> Export JSON saves your data and Import JSON restores it. CSV is for spreadsheets.</li><li><b>Remember:</b> All food numbers are estimates, not medical advice.</li></ul></details></section>
 <section>
  <div class="row"><label>Date<input type="date" id="date"></label></div>
- <div id="sum"></div>
+ <div id="sum"></div><p id="net"></p><p id="macro"></p><div class="row"><button id="cpy">Copy yesterday's meals</button></div>
 </section>
 <section><h2>Eat next</h2><div id="streak"></div><div id="next"></div></section>
 <section><h2>Recommendations</h2><div id="tips"></div></section>
@@ -64,6 +64,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
  <small>App notifications only work while the app is open or recently used. For reminders when it is closed, save these to your calendar:</small>
  <div id="cal"></div>
 </section>
+<section><h2>Exercise</h2><div id="ex"></div><div class="row"><input id="exn" placeholder="Activity, e.g. walk"><input id="exm" type="number" inputmode="numeric" placeholder="Minutes"><input id="exk" type="number" inputmode="numeric" placeholder="kcal burned (optional)"></div><button id="exs">Add exercise</button></section>
 <section><h2>Food log</h2><div id="log"></div></section>
 <section><h2>Backup</h2>
  <div class="row"><button id="xj">Export JSON</button><button id="xc">Export CSV</button></div>
@@ -77,19 +78,22 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
  <div class="row"><label class="btn pri">Take photo<input type="file" accept="image/*" capture="environment" class="pic" hidden></label><label class="btn">Upload<input type="file" accept="image/*" multiple class="pic" hidden></label></div>
  <div id="prev" class="row"></div><button id="clr" hidden>Remove photos</button>
  <div class="row"><select id="lang" aria-label="Voice language"><option value="ml-IN">Malayalam</option><option value="en-AU">English (AU)</option></select><button id="mic">Start voice note</button></div>
- <label>Note / transcript (edit freely)<textarea id="note" rows="3" placeholder="e.g. 3 days batch, 1kg chicken thigh, 3 tbsp velichenna"></textarea></label>
+ <label>Meal slot<select id="slot"><option value="">Auto (by time)</option><option>Breakfast</option><option>Lunch</option><option>Shake/Snack</option><option>Dinner</option></select></label>
+<label>Note / transcript (edit freely)<textarea id="note" rows="3" placeholder="e.g. 3 days batch, 1kg chicken thigh, 3 tbsp velichenna"></textarea></label>
  <div class="row"><button class="pri" id="go">Analyse meal</button></div>
  <label>Recipe servings (blank = read from recipe)<input id="serv" type="number" min="1" step="0.5" inputmode="decimal"></label>
  <div class="row"><button id="rec">Save recipe as batch</button></div>
 </section>
+<section><h2>Packaged food lookup</h2><small>Uses Open Food Facts. Enter the number under the barcode.</small><div class="row"><input id="bc" inputmode="numeric" placeholder="Barcode number"><button id="bcg" class="sm">Look up</button></div><button id="bcscan">Scan with camera</button><div id="bcr"></div></section>
 <section id="res" hidden></section>
 </div>
 
 <div data-tab="lib" hidden><section><h2>Saved batches</h2><small>Starter values are rough estimates per portion. Edit them to match your recipe.</small><div class="row"><button id="newp">Add a preset</button></div><div id="lib"></div></section></div>
 
 <div data-tab="wt" hidden>
-<section><h2 id="wtitle">Weight</h2><div id="prog"></div>
+<section><h2 id="wtitle">Weight</h2><div id="prog"></div><div id="goal"></div>
  <div class="row"><label>kg<input id="kg" type="number" step="0.1" inputmode="decimal"></label><label>Date<input id="kgd" type="date"></label></div>
+ <div class="row"><label>Waist cm<input id="waist" type="number" step="0.1" inputmode="decimal"></label><label>Note<input id="wnote" maxlength="60"></label></div>
  <button class="pri" id="kgs">Log weight</button>
 </section>
 <section><h2>Weekly summary</h2><div id="week"></div></section>
@@ -109,11 +113,14 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <div class="row"><label>Min kcal<input type="number" id="lo"></label><label>Max kcal<input type="number" id="hi"></label></div>
 <div class="row"><label>Protein g<input type="number" id="pt"></label><label>Start kg<input type="number" id="start" step="0.1"></label><label>Goal kg<input type="number" id="goal" step="0.1"></label></div>
 <div class="row"><label>Fibre target g<input type="number" id="fibt"></label><label>Sugar limit g<input type="number" id="sugt"></label></div>
+<details><summary style="min-height:32px;cursor:pointer;font-weight:700">Quick add items</summary><div id="qed"></div><button id="qsave">Save quick items</button></details>
 <label>Model<input id="model"></label>
 <div class="row"><button id="cancel">Cancel</button><button class="pri" id="save">Save settings</button></div>
 </dialog>
 
+<dialog id="scanner" style="width:min(520px,96vw)"><h2>Scan barcode</h2><video id="vid" playsinline muted style="width:100%;border-radius:10px;background:#000"></video><p id="scanmsg" class="mut"></p><button id="scanstop">Close camera</button></dialog>
 <script>
+const CLICK=[];document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CLICK.forEach(f=>f(b,b.dataset,e))});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -148,7 +155,7 @@ $('sum').innerHTML=`<span class="big">${Math.round(t.kcal)}</span> kcal
 <div class="bar"><i style="left:${x(C.lo)}%;width:${x(C.hi-C.lo)}%;background:var(--tur)"></i><i style="width:${Math.min(100,x(t.kcal))}%;background:var(--leaf);top:6px;bottom:6px"></i><i style="left:${x(mid)}%;width:3px;background:var(--red)"></i></div>
 <small>Yellow band ${C.lo}–${C.hi}, red line ${mid}. ${d>=0?'+':''}${Math.round(d)} kcal against midpoint.</small>
 <p>Protein ${r(t.p)} / ${C.pt} g</p>${bar(t.p,C.pt)}<small>Carbs ${r(t.c)} g, fat ${r(t.f)} g</small>${nudge(t)}`;
-$('log').innerHTML=S.entries.filter(e=>e.date==$('date').value).map(e=>`<div class="item row"><div><b>${esc(e.name)}</b><br><small>${Math.round(e.kcal)} kcal, ${r(e.p)} g protein</small></div><button class="sm" data-edit="${esc(e.id)}">Edit</button><button class="sm" data-del="${esc(e.id)}">Delete</button></div>`).join('')||'<p class="mut">Nothing logged for this date. Add a meal or a saved batch.</p>';
+$('log').innerHTML=SLOTS.map(sl=>{const items=S.entries.filter(e=>e.date==$('date').value&&(e.slot||'Shake/Snack')==sl);return items.length?`<h3>${sl}</h3>`+items.map(e=>`<div class="item row"><div><b>${esc(e.name)}</b><br><small>${Math.round(e.kcal)} kcal, ${r(e.p)} g protein</small></div><span class="row"><button class="sm" data-edit="${esc(e.id)}">Edit</button><button class="sm" data-del="${esc(e.id)}">Delete</button></span></div>`).join(''):''}).join('')||'<p class="mut">Nothing logged for this date. Add a meal or a saved batch.</p>';
 $('lib').innerHTML=S.presets.map(p=>`<div class="item" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${p.kcal} kcal, P ${p.p}, C ${p.c}, F ${p.f} per portion</small>${boxInfo(p)}
 <div class="row"><label>Portions<input type="number" value="1" min="0.25" step="0.25"></label><button class="pri" data-act="log">Log</button><button class="sm" data-act="edit">Edit</button><button class="sm" data-act="rm">Remove</button></div></div>`).join('');
 const w=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date)),now=w.length?w.at(-1).kg:C.start,pc=Math.max(0,Math.min(1,(now-C.start)/(C.goal-C.start||1)));
@@ -159,14 +166,14 @@ const pts=Object.entries(wk).slice(-10).map(([k,v])=>[k,r(v.reduce((a,b)=>a+b)/v
 const lo=Math.min(C.start,C.goal,...pts.map(q=>q[1])),hi=Math.max(C.start,C.goal,...pts.map(q=>q[1]));
 const X=i=>pts.length>1?20+i*280/(pts.length-1):160,Y=v=>130-(v-lo)/(hi-lo||1)*110;
 $('chart').innerHTML=pts.length?`<svg viewBox="0 0 320 160" width="100%" role="img" aria-label="Weekly weight trend" fill="currentColor" font-size="11"><line x1="10" x2="310" y1="${Y(C.goal)}" y2="${Y(C.goal)}" stroke="#f2b705" stroke-dasharray="5"/><polyline fill="none" stroke="#2f8a62" stroke-width="4" points="${pts.map((q,i)=>X(i)+','+Y(q[1]))}"/>${pts.map((q,i)=>`<circle cx="${X(i)}" cy="${Y(q[1])}" r="4"/><text x="${X(i)}" y="${Y(q[1])-8}" text-anchor="middle">${q[1]}</text>`).join('')}<text x="10" y="155">${esc(pts[0][0])}</text><text x="310" y="155" text-anchor="end">${esc(pts.at(-1)[0])}</text></svg>`:'<p class="mut">Log your weight to start the trend.</p>';
-$('wl').innerHTML=w.reverse().slice(0,8).map(e=>`<div class="item row"><span>${esc(e.date)}: ${+e.kg} kg</span><button class="sm" data-wdel="${esc(e.date)}">Delete</button></div>`).join('');extra()}
+$('wl').innerHTML=w.reverse().slice(0,8).map(e=>`<div class="item row"><span>${esc(e.date)}: ${+e.kg} kg${e.waist?`, waist ${e.waist} cm`:''}${e.note?` (${esc(e.note)})`:''}</span><button class="sm" data-wdel="${esc(e.date)}">Delete</button></div>`).join('');extra()}
 
 function go(n){document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!=n);document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==n));scrollTo(0,0)}
 const extras=(o,m=1)=>Object.fromEntries(['fib','sug'].filter(k=>o[k]!=null).map(k=>[k,r(num(o[k])*m)]));
-function log(o,m=1){if(o.left!=null)o.left=Math.max(0,r(o.left-m));S.entries.push({id:uid(),date:$('date').value,name:o.name,...extras(o,m),...Object.fromEntries(F.map(k=>[k,r(num(o[k])*m)]))});err('');save();go('today')}
+function log(o,m=1){const slot=o.slot||autoSlot();if(o.left!=null)o.left=Math.max(0,r(o.left-m));S.entries.push({id:uid(),date:$('date').value,name:o.name,slot,...extras(o,m),...Object.fromEntries(F.map(k=>[k,r(num(o[k])*m)]))});err('');save();go('today')}
 
 let last=null;
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+CLICK.push((b,d,e)=>{
 if(d.go)go(d.go);
 if(d.del){last=S.entries.find(x=>x.id==d.del);S.entries=S.entries.filter(x=>x!=last);save();$('log').insertAdjacentHTML('afterbegin','<button data-undo="1">Undo delete</button>')}
 if(d.undo&&last){S.entries.push(last);last=null;save()}
@@ -235,7 +242,7 @@ el.innerHTML=`<h2>${esc(a.title)}</h2><p><b>Confidence: ${esc(a.confidence)}.</b
 <div class="row">${F.slice(0,2).map((k,i)=>`<label>${L[i]}<input type="number" id="m_${k}"></label>`).join('')}</div><div class="row">${F.slice(2).map((k,i)=>`<label>${L[i+2]}<input type="number" id="m_${k}"></label>`).join('')}</div>
 <div id="nud"></div><small>Tips: ${esc(a.tips.join(' '))}</small>
 <div class="row"><button class="pri" id="sv">Add to log</button><button id="sp">Save as batch</button></div>`;
-const cur=()=>({name:$('nm').value||a.title,fib:r(num(a.total.fiber)/div),sug:r(num(a.total.sugar)/div),...Object.fromEntries(F.map(k=>[k,num($('m_'+k).value)]))});
+const cur=()=>({name:$('nm').value||a.title,slot:$('slot').value||undefined,fib:r(num(a.total.fiber)/div),sug:r(num(a.total.sugar)/div),...Object.fromEntries(F.map(k=>[k,num($('m_'+k).value)]))});
 const after=()=>{const t=totals(),c=cur();F.forEach(k=>t[k]+=c[k]);$('nud').innerHTML='<b>After this meal:</b>'+nudge(t)};
 const calc=()=>{F.forEach(k=>$('m_'+k).value=r(tot[k]/div));after()};
 const sync=()=>{$('div').value=Number.isInteger(div)&&div<=6?div:0;$('cus').value=div;calc()};
@@ -248,9 +255,9 @@ sync();el.scrollIntoView()}
 
 $('date').value=$('kgd').value=day();$('date').onchange=()=>{if(!$('date').value)$('date').value=day();$('res').hidden=true;render()};
 $('lang').value=C.lang;
-$('kgs').onclick=()=>{const kg=+$('kg').value,date=$('kgd').value;if(!(kg>20&&kg<200)||!date)return err('Enter a weight in kg and a date.');S.weights=S.weights.filter(w=>w.date!=date).concat({date,kg});$('kg').value='';err('');save()};
+$('kgs').onclick=()=>{const kg=+$('kg').value,date=$('kgd').value;if(!(kg>20&&kg<200)||!date)return err('Enter a weight in kg and a date.');S.weights=S.weights.filter(w=>w.date!=date).concat({date,kg,waist:num($('waist').value)||null,note:$('wnote').value.trim()});$('kg').value='';$('waist').value='';$('wnote').value='';err('');save()};
 const ids=['lo','hi','pt','start','goal','fibt','sugt'];
-$('gear').onclick=()=>{ids.forEach(i=>$(i).value=C[i]);$('model').value=C.model;$('mode').value=C.mode;$('pname').value=C.pname;$('demo').checked=C.demo;$('key').value=key;$('set').showModal()};
+$('gear').onclick=()=>{ids.forEach(i=>$(i).value=C[i]);$('model').value=C.model;$('mode').value=C.mode;$('pname').value=C.pname;$('demo').checked=C.demo;$('key').value=key;renderQed();$('set').showModal()};
 $('cancel').onclick=()=>$('set').close();
 $('who').onclick=()=>{try{localStorage.setItem('bt_profile',PRO=='1'?'2':'1');location.reload()}catch(e){err('Browser storage is blocked, so profiles cannot be switched.')}};
 $('save').onclick=()=>{const a=num($('start').value)||C.start,b=num($('goal').value)||C.goal;
@@ -263,8 +270,11 @@ $('xc').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;r
 dl(`bulktrack-${day()}.csv`,'\ufeff'+[['type','date','name','kcal','protein','carbs','fat','weight_kg'],...S.entries.map(e=>['meal',e.date,e.name,e.kcal,e.p,e.c,e.f,'']),...S.weights.map(w=>['weight',w.date,'','','','','',w.kg])].map(a=>a.map(q).join(',')).join('\n'),'text/csv')};
 $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.entries)||!Array.isArray(d.weights))throw 0;
 const merge=(a,b,k)=>[...new Map([...a,...b].map(x=>[x[k],x])).values()],ok=x=>/^\d{4}-\d\d-\d\d$/.test(x.date);
-S.entries=merge(S.entries,d.entries.filter(ok),'id');S.weights=merge(S.weights,d.weights.filter(ok),'date');for(const k in d.water||{})S.water[k]=num(d.water[k]);S.presets=merge(S.presets,(d.presets||[]).map(p=>({id:String(p.id),name:String(p.name),...extras(p),left:p.left==null?null:num(p.left),made:String(p.made||''),...Object.fromEntries(F.map(k=>[k,num(p[k])]))})),'id');save();err('')}catch(x){err('Import failed: choose a BulkTrack JSON backup.')}e.target.value=''};
+S.entries=merge(S.entries,d.entries.filter(ok),'id');S.weights=merge(S.weights,d.weights.filter(ok),'date');for(const k in d.water||{})S.water[k]=num(d.water[k]);S.exercises=merge(S.exercises||[],(Array.isArray(d.exercises)?d.exercises:[]).filter(x=>x&&x.date),'id');S.presets=merge(S.presets,(d.presets||[]).map(p=>({id:String(p.id),name:String(p.name),...extras(p),left:p.left==null?null:num(p.left),made:String(p.made||''),...Object.fromEntries(F.map(k=>[k,num(p[k])]))})),'id');save();err('')}catch(x){err('Import failed: choose a BulkTrack JSON backup.')}e.target.value=''};
 const QUICK=[{...P('Milk, 1 glass',160,8,12,9),fib:0,sug:12},{...P('Banana',105,1,27,0),fib:3,sug:14},{...P('Boiled egg',70,6,0,5),fib:0,sug:0},{...P('Peanuts, 30 g',170,8,5,14),fib:2.5,sug:1}];
+S.quick??=QUICK.map(q=>({...q}));S.exercises??=[];
+const SLOTS=['Breakfast','Lunch','Shake/Snack','Dinner'];
+const autoSlot=()=>{const hr=new Date().getHours();return hr<11?'Breakfast':hr<15?'Lunch':hr<18?'Shake/Snack':'Dinner'};
 const CHEER=['Small meals count. Eat something now.','One more snack gets you closer to your goal.','Steady days build weight. Keep going.'];
 S.water??={};C.times??='09:00,13:00,16:30,20:00';
 const times=()=>C.times.split(',').map(s=>s.trim()).filter(s=>/^([01]?\d|2[0-3]):[0-5]\d$/.test(s)).map(s=>s.padStart(5,'0')).sort();
@@ -296,13 +306,13 @@ if(w.length>1){const days=(new Date(w.at(-1).date)-new Date(w[0].date))/864e5,no
 if(left<=0)msg='Goal reached.';else if(days>=14){const rate=(now-w[0].kg)/days*(loss?-1:1);
 msg=rate>0&&left/rate<730?`At this pace (${r(rate*7)} kg a week) you reach ${C.goal} kg around ${new Date(Date.now()+left/rate*864e5).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}.`:'No goal date yet: your weight is not moving towards the goal.';
 if(loss&&rate*7>1)msg+=' That is fast weight loss. Check with a doctor.'}}
-$('prog').insertAdjacentHTML('beforeend',`<p>${msg}</p>`)}
+$('goal').innerHTML=`<p>${msg}</p>`}
 $('theme').onclick=()=>{const el=document.documentElement,dark=el.dataset.theme?el.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;el.dataset.theme=dark?'light':'dark';try{localStorage.setItem('bt_theme',el.dataset.theme)}catch(e){}};
 try{const th=localStorage.getItem('bt_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
-document.addEventListener('click',e=>{const id=e.target.closest('button')?.dataset.eat;if(id){const x=S.presets.find(q=>q.id==id);if(x)log(x)}});
-function extra(){tips();eatNext();streak();goalDate();
+CLICK.push((b,d,e)=>{if(d.eat){const x=S.presets.find(q=>q.id==d.eat);if(x)log(x)}});
+function extra(){tips();renderEx();eatNext();streak();goalDate();
 const recent=[...new Map(S.entries.map(e=>[e.name,e])).values()].slice(-3);
-$('quick').innerHTML=QUICK.map((q,i)=>`<div class="row"><button data-q="${i}">+ ${q.name} (${q.kcal} kcal)</button></div>`).join('')+recent.map(e=>`<div class="row"><button data-again="${esc(e.id)}">Again: ${esc(e.name)}</button></div>`).join('');
+$('quick').innerHTML=S.quick.map((q,i)=>`<div class="row"><button data-q="${i}">+ ${q.name} (${q.kcal} kcal)</button></div>`).join('')+recent.map(e=>`<div class="row"><button data-again="${esc(e.id)}">Again: ${esc(e.name)}</button></div>`).join('');
 $('water').textContent=`Water: ${S.water[$('date').value]||0} / 8 glasses`;
 $('times').value=C.times;
 $('cal').innerHTML=times().map(t=>{const d=day().replace(/-/g,''),s=d+'T'+t.replace(':','')+'00';return `<div class="row"><a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Eat a meal and drink water')}&dates=${s}/${s}&recur=RRULE:FREQ%3DDAILY">Calendar: ${t} daily</a></div>`}).join('');
@@ -335,16 +345,66 @@ if(n.getHours()<22&&(S.water[today]||0)<want)msgs.push(['water'+want,'Time for a
 if(!S.weights.some(x=>x.date>day(new Date(Date.now()-7*864e5))))msgs.push(['weight','Time for your weekly weigh-in.']);
 $('nag').textContent=[...msgs.map(m=>m[1]),S.entries.length>10&&Date.now()-(S.lastBackup||0)>7*864e5?'Back up your log: tap Export JSON below.':''].join(' ').trim();
 if(window.Notification?.permission=='granted')msgs.forEach(([k,text])=>{if(sent[today+k])return;sent[today+k]=1;navigator.serviceWorker?.ready.then(g=>g.showNotification('BulkTrack',{body:text,icon:'icon-192.png',tag:k.slice(0,4)}))})}
-document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
-if(d.q)log(QUICK[d.q]);
+CLICK.push((b,d,e)=>{
+if(d.q)log(S.quick[d.q]);
 if(d.again){const o=S.entries.find(x=>x.id==d.again);if(o)log(o)}
 if(d.water){const k=$('date').value;S.water[k]=Math.max(0,(S.water[k]||0)+ +d.water);save()}});
 $('times').onchange=()=>{C.times=$('times').value;save()};
 $('perm').onclick=async()=>{if(!window.Notification)return err('This browser does not support notifications. Use the calendar buttons.');if(await Notification.requestPermission()!='granted')return err('Notifications are blocked. Turn them on in Chrome site settings.');err('');nag()};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.edit){const x=S.entries.find(q=>q.id==d.edit);b.closest('.item').outerHTML=`<div class="item" data-eid="${esc(x.id)}"><label>Name<input data-k="name" value="${esc(x.name)}"></label><div class="row">${F.map((k,i)=>`<label>${L[i]}<input type="number" data-k="${k}" value="${+x[k]}"></label>`).join('')}</div><button class="pri" data-done="1">Save changes</button></div>`}
-if(d.done){const box=b.closest('[data-eid]'),x=S.entries.find(q=>q.id==box.dataset.eid);x.name=box.querySelector('[data-k=name]').value||x.name;F.forEach(k=>x[k]=num(box.querySelector(`[data-k=${k}]`).value));save()}});
+CLICK.push((b,d,e)=>{
+if(d.edit){const x=S.entries.find(q=>q.id==d.edit);b.closest('.item').outerHTML=`<div class="item" data-eid="${esc(x.id)}"><label>Name<input data-k="name" value="${esc(x.name)}"></label><label>Meal<select data-k="slot">${SLOTS.map(s=>`<option${s==(x.slot||'Shake/Snack')?' selected':''}>${s}</option>`).join('')}</select></label><div class="row">${F.map((k,i)=>`<label>${L[i]}<input type="number" data-k="${k}" value="${+x[k]}"></label>`).join('')}</div><button class="pri" data-done="1">Save changes</button></div>`}
+if(d.done){const box=b.closest('[data-eid]'),x=S.entries.find(q=>q.id==box.dataset.eid);x.name=box.querySelector('[data-k=name]').value||x.name;x.slot=box.querySelector('[data-k=slot]').value;F.forEach(k=>x[k]=num(box.querySelector(`[data-k=${k}]`).value));save()}});
 setInterval(nag,60000);document.addEventListener('visibilitychange',()=>document.hidden||nag());
+
+function renderEx(){const date=$('date').value,list=S.exercises.filter(x=>x.date==date),burn=list.reduce((a,x)=>a+num(x.kcal),0),t=totals();
+$('ex').innerHTML=list.map(x=>`<div class="item row"><div><b>${esc(x.name)}</b><br><small>${+x.min} min, ${Math.round(num(x.kcal))} kcal burned${x.est?' (estimate)':''}</small></div><button class="sm" data-exdel="${esc(x.id)}">Delete</button></div>`).join('')||'<p class="mut">No exercise logged for this date.</p>';
+$('net').innerHTML=`Food ${Math.round(t.kcal)} kcal − exercise ${Math.round(burn)} kcal = <b>Net ${Math.round(t.kcal-burn)} kcal</b>`;
+const kk=t.p*4+t.c*4+t.f*9;$('macro').textContent=kk?`Split: protein ${Math.round(t.p*4/kk*100)}% · carbs ${Math.round(t.c*4/kk*100)}% · fat ${Math.round(t.f*9/kk*100)}%`:''}
+function renderQed(){$('qed').innerHTML=S.quick.map((q,i)=>`<div class="row"><input data-q="${i}" data-f="name" value="${esc(q.name)}"><input data-q="${i}" data-f="kcal" type="number" value="${+q.kcal}"><input data-q="${i}" data-f="p" type="number" value="${+q.p}"><input data-q="${i}" data-f="c" type="number" value="${+q.c}"><input data-q="${i}" data-f="f" type="number" value="${+q.f}"></div>`).join('')+'<small>Name, kcal, protein, carbs, fat per serving.</small>'}
+CLICK.push((b,d)=>{if(d.exdel){S.exercises=S.exercises.filter(x=>x.id!=d.exdel);save()}});
+$('exs').onclick=()=>{const name=$('exn').value.trim(),min=num($('exm').value),typed=$('exk').value!=='';
+if(!name||!min)return err('Enter an activity name and minutes.');
+S.exercises.push({id:uid(),date:$('date').value,name,min,kcal:typed?num($('exk').value):Math.round(min*5),est:!typed});
+$('exn').value=$('exm').value=$('exk').value='';err('');save()};
+$('cpy').onclick=()=>{const dt=new Date($('date').value+'T12:00');dt.setDate(dt.getDate()-1);const y=day(dt),cur=$('date').value,src=S.entries.filter(e=>e.date==y);
+if(!src.length)return err('No meals logged yesterday.');
+if(S.entries.some(e=>e.date==cur)&&!confirm('Today already has meals. Add yesterday’s meals too?'))return;
+src.forEach(e=>S.entries.push({...e,id:uid(),date:cur}));err('');save()};
+$('qsave').onclick=()=>{S.quick=S.quick.map((q,i)=>{const g=f=>document.querySelector(`[data-q="${i}"][data-f="${f}"]`).value;return {...q,name:g('name').trim()||q.name,kcal:num(g('kcal')),p:num(g('p')),c:num(g('c')),f:num(g('f'))}});save()};
+async function lookupBarcode(){const code=$('bc').value.replace(/\D/g,''),out=$('bcr');
+if(code.length<8||code.length>14)return out.innerHTML='<p>Enter the barcode digits (8 to 14).</p>';
+out.innerHTML='<p class="mut">Looking up…</p>';
+const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+try{const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,serving_size,nutriments`,{signal:ac.signal});
+if(!res.ok)throw new Error('http '+res.status);
+const j=await res.json();
+if(j.status!==1||!j.product)return out.innerHTML='<p>Product not found. Log it manually under Add a meal, or add a preset in Batches.</p>';
+const n=j.product.nutriments||{},g=k=>+n[k+'_100g']||0,kcal=+n['energy-kcal_100g']||(+n['energy_100g']||0)/4.184;
+const base={name:[j.product.brands,j.product.product_name].filter(Boolean).join(' ').trim()||'Packaged food',kcal,p:g('proteins'),c:g('carbohydrates'),f:g('fat'),fib:g('fiber'),sug:g('sugars')};
+const sv=(String(j.product.serving_size||'').match(/(\d+(?:\.\d+)?)\s*g\b/i)||[])[1];
+out.innerHTML=`<b>${esc(base.name)}</b><br><small>Per 100 g: ${Math.round(base.kcal)} kcal, protein ${r(base.p)} g, carbs ${r(base.c)} g, fat ${r(base.f)} g</small><div class="row"><label>Grams eaten<input id="bcgm" type="number" inputmode="decimal" value="${sv||100}"></label></div><div class="row"><button class="pri" id="bcl">Add to log</button><button id="bcs">Save as batch</button></div>`;
+const scaled=()=>{const gr=num($('bcgm').value),m=gr/100;return {name:`${base.name} (${gr} g)`,kcal:r(base.kcal*m),p:r(base.p*m),c:r(base.c*m),f:r(base.f*m),fib:r(base.fib*m),sug:r(base.sug*m)}};
+$('bcl').onclick=()=>log(scaled());
+$('bcs').onclick=e=>{S.presets.unshift({id:uid(),...scaled(),made:day()});save();e.target.textContent='Batch saved'};
+}catch(e){out.innerHTML=`<p>${e.name==='AbortError'?'Lookup timed out. Try again.':'Could not look up this barcode. Check your connection, or add the food manually.'}</p>`}
+finally{clearTimeout(tm)}}
+$('bcg').onclick=lookupBarcode;
+
+let scanStream=null,scanTimer=null,detector=null;
+async function stopScan(){clearInterval(scanTimer);scanTimer=null;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}const d=$('scanner');if(d.open)d.close()}
+async function startScan(){
+ if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia)return err('Camera scanning works in Chrome on Android. Type the number under the barcode instead.');
+ try{detector=detector||new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']})}catch(e){return err('This phone cannot read barcodes. Type the number instead.')}
+ try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}
+ catch(e){return err('Camera access was blocked. Allow camera for this site in Chrome settings, or type the number.')}
+ const v=$('vid');v.srcObject=scanStream;await v.play().catch(()=>{});
+ $('scanner').showModal();$('scanmsg').textContent='Hold the barcode steady inside the frame, about 10 cm away.';err('');
+ scanTimer=setInterval(async()=>{if(!scanStream||v.readyState<2)return;
+  try{const codes=await detector.detect(v);if(codes.length){const code=codes[0].rawValue;$('bc').value=code;await stopScan();lookupBarcode()}}catch(e){}},400);
+}
+$('bcscan').onclick=startScan;
+$('scanstop').onclick=stopScan;
+$('scanner').addEventListener('close',()=>stopScan());
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
