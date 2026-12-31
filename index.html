@@ -229,7 +229,7 @@ function showPics(){$('prev').innerHTML=imgs.map(s=>`<img src="${s}" alt="Meal p
 function clearPics(){imgs=[];showPics()}
 $('clr').onclick=clearPics;
 document.querySelectorAll('.pic').forEach(el=>el.onchange=()=>{[...el.files].forEach(file=>{const u=URL.createObjectURL(file),i=new Image();
-i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);if(imgs.length>=5)return err('5 photos is the maximum.');imgs.push(c.toDataURL('image/jpeg',.75));showPics();URL.revokeObjectURL(u);err('')};
+i.onload=()=>{const s=Math.min(1,1024/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);if(imgs.length>=5)return err('5 photos is the maximum.');imgs.push(c.toDataURL('image/jpeg',.7));showPics();URL.revokeObjectURL(u);err('')};
 i.onerror=()=>err('That image could not be read. Try a JPEG or take a new photo.');i.src=u});el.value=''});
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
