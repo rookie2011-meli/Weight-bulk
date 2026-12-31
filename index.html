@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Noto Sans Malayalam",sans-serif;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 header{background:#12372a;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:6px solid var(--tur);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-h1{font-size:1.25rem;margin:0}h2{font-size:1.1rem;margin:0 0 8px}
+h1{font-size:1.25rem;margin:0}h2{font-size:1.1rem;margin:0 0 8px;border-left:4px solid var(--tur);padding-left:8px}
 main{max-width:560px;margin:auto;padding:12px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 button,input,select,textarea,.btn{font:inherit;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;width:100%}
@@ -48,28 +48,28 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 
 <div data-tab="today">
 <div id="nag" class="err" role="status"></div>
-<section><details><summary style="min-height:32px;font-weight:700;cursor:pointer">What this app can do</summary><ul><li><b>Add a meal:</b> Take or upload up to 5 photos, type or speak a note, then tap Analyse meal. Needs your own Gemini key.</li><li><b>Recipes:</b> Save recipe as batch turns a recipe screenshot or voice note into a per-serving batch.</li><li><b>Batches:</b> Log saved food in one tap. Edit sets portions left and the date cooked.</li><li><b>Quick add and water:</b> One tap for milk, banana, egg, peanuts, recent foods and water.</li><li><b>Food log:</b> Change the date to see past days. Edit or delete any entry.</li><li><b>Tips:</b> Eat next, Recommendations and streaks follow your settings and food log.</li><li><b>Weight:</b> Log weight, see the trend, goal date and weekly summary.</li><li><b>Reminders:</b> Set meal times. For reminders while the app is closed, use the calendar buttons.</li><li><b>Two people:</b> Tap the name at the top to switch profiles.</li><li><b>Settings:</b> Gain or lose goal, targets, weights, Gemini key and Demo mode. ◐ changes dark or light.</li><li><b>Backup:</b> Export JSON saves your data and Import JSON restores it. CSV is for spreadsheets.</li><li><b>Remember:</b> All food numbers are estimates, not medical advice.</li></ul></details></section>
 <section>
  <div class="row"><label>Date<input type="date" id="date"></label></div>
  <div id="sum"></div><p id="net"></p><p id="macro"></p><div class="row"><button id="cpy">Copy yesterday's meals</button></div>
 </section>
-<section><h2>Eat next</h2><div id="streak"></div><div id="next"></div></section>
-<section><h2>Recommendations</h2><div id="tips"></div></section>
 <section><h2>Quick add</h2><div id="quick"></div>
  <div class="row"><div id="water"></div><button class="sm" data-water="1">+1 glass</button><button class="sm" data-water="-1">Undo</button></div>
 </section>
+<section><h2>Food log</h2><div id="log"></div></section>
+<section><h2>Eat next</h2><div id="streak"></div><div id="next"></div></section>
+<section><h2>Recommendations</h2><div id="tips"></div></section>
+<section><h2>Exercise</h2><div id="ex"></div><div class="row"><input id="exn" placeholder="Activity, e.g. walk"><input id="exm" type="number" inputmode="numeric" placeholder="Minutes"><input id="exk" type="number" inputmode="numeric" placeholder="kcal burned (optional)"></div><button id="exs">Add exercise</button></section>
 <section><h2>Reminders</h2>
  <label>Meal times<input id="times"></label>
  <div class="row"><button id="perm">Allow notifications</button></div>
  <small>App notifications only work while the app is open or recently used. For reminders when it is closed, save these to your calendar:</small>
  <div id="cal"></div>
 </section>
-<section><h2>Exercise</h2><div id="ex"></div><div class="row"><input id="exn" placeholder="Activity, e.g. walk"><input id="exm" type="number" inputmode="numeric" placeholder="Minutes"><input id="exk" type="number" inputmode="numeric" placeholder="kcal burned (optional)"></div><button id="exs">Add exercise</button></section>
-<section><h2>Food log</h2><div id="log"></div></section>
 <section><h2>Backup</h2>
  <div class="row"><button id="xj">Export JSON</button><button id="xc">Export CSV</button></div>
  <label class="btn">Import JSON<input type="file" id="imp" accept=".json" hidden></label>
 </section>
+<section><details><summary style="min-height:32px;font-weight:700;cursor:pointer">What this app can do</summary><ul><li><b>Add a meal:</b> Take or upload up to 5 photos, type or speak a note, then tap Analyse meal. Needs your own Gemini key.</li><li><b>Recipes:</b> Save recipe as batch turns a recipe screenshot or voice note into a per-serving batch.</li><li><b>Batches:</b> Log saved food in one tap. Edit sets portions left and the date cooked.</li><li><b>Quick add and water:</b> One tap for milk, banana, egg, peanuts, recent foods and water.</li><li><b>Food log:</b> Change the date to see past days. Edit or delete any entry.</li><li><b>Tips:</b> Eat next, Recommendations and streaks follow your settings and food log.</li><li><b>Weight:</b> Log weight, see the trend, goal date and weekly summary.</li><li><b>Reminders:</b> Set meal times. For reminders while the app is closed, use the calendar buttons.</li><li><b>Two people:</b> Tap the name at the top to switch profiles.</li><li><b>Settings:</b> Gain or lose goal, targets, weights, Gemini key and Demo mode. ◐ changes dark or light.</li><li><b>Backup:</b> Export JSON saves your data and Import JSON restores it. CSV is for spreadsheets.</li><li><b>Remember:</b> All food numbers are estimates, not medical advice.</li></ul></details></section>
 </div>
 
 <div data-tab="add" hidden>
@@ -81,10 +81,12 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
  <label>Meal slot<select id="slot"><option value="">Auto (by time)</option><option>Breakfast</option><option>Lunch</option><option>Shake/Snack</option><option>Dinner</option></select></label>
 <label>Note / transcript (edit freely)<textarea id="note" rows="3" placeholder="e.g. 3 days batch, 1kg chicken thigh, 3 tbsp velichenna"></textarea></label>
  <div class="row"><button class="pri" id="go">Analyse meal</button></div>
+ </section>
+<section><h2>Packaged food lookup</h2><small>Uses Open Food Facts. Enter the number under the barcode.</small><div class="row"><input id="bc" inputmode="numeric" placeholder="Barcode number"><button id="bcg" class="sm">Look up</button></div><button id="bcscan">Scan with camera</button><div id="bcr"></div></section>
+<section><h2>Save a recipe as a batch</h2>
  <label>Recipe servings (blank = read from recipe)<input id="serv" type="number" min="1" step="0.5" inputmode="decimal"></label>
  <div class="row"><button id="rec">Save recipe as batch</button></div>
 </section>
-<section><h2>Packaged food lookup</h2><small>Uses Open Food Facts. Enter the number under the barcode.</small><div class="row"><input id="bc" inputmode="numeric" placeholder="Barcode number"><button id="bcg" class="sm">Look up</button></div><button id="bcscan">Scan with camera</button><div id="bcr"></div></section>
 <section id="res" hidden></section>
 </div>
 
@@ -204,10 +206,10 @@ rec.onend=()=>{rec=null;$('mic').textContent='Start voice note'};
 try{rec.start();$('mic').textContent='Stop recording';err('')}catch(e){rec=null;err(noVoice)}};
 $('lang').onchange=e=>{C.lang=e.target.value;rec?.stop();save()};
 
-const SYS="You are a nutrition analyst specializing in Kerala/South Indian home cooking and bulk meal prep for {WHO}. Estimate dishes, likely ingredients, hidden cooking fats (coconut oil, ghee, coconut milk/grated coconut), realistic gram ranges, and macros (calories, protein, carbs, fat). If the user notes multi-day batch prep (e.g., '3 days batch'), return both total batch macros and per-serving macros. Mention photo-based uncertainty clearly, give confidence level, and add 1-2 brief tips to improve accuracy.";
+const SYS="You are a nutrition analyst specializing in Kerala/South Indian home cooking and bulk meal prep for {WHO}. Estimate dishes, likely ingredients, hidden cooking fats (coconut oil, ghee, coconut milk/grated coconut), realistic gram ranges, and macros (calories, protein, carbs, fat). If the user notes multi-day batch prep (e.g., '3 days batch'), return both total batch macros and per-serving macros. Mention photo-based uncertainty clearly, give confidence level, and add 1-2 brief tips to improve accuracy. For each dish choose the natural unit: use piece with a count for things eaten as whole items (eggs, idli, dosa, chapati, parotta, banana, pieces of chicken), g for solid food, and ml for drinks. Put the count or amount in quantity, in that unit.";
 const T={type:'STRING'},N={type:'NUMBER'},A=items=>({type:'ARRAY',items}),O=p=>({type:'OBJECT',properties:p,required:Object.keys(p)});
 const M=O({kcal:N,protein:N,carbs:N,fat:N,fiber:N,sugar:N});
-const SCHEMA=O({title:T,dishes:A(O({name:T,ingredients:A(T),hidden_fats:T,grams_min:N,grams_max:N})),servings:N,total:M,per_serving:M,confidence:{type:'STRING',enum:['low','medium','high']},uncertainty:T,tips:A(T)});
+const SCHEMA=O({title:T,dishes:A(O({name:T,ingredients:A(T),hidden_fats:T,grams_min:N,grams_max:N,unit:{type:'STRING',enum:['g','ml','piece']},quantity:N})),servings:N,total:M,per_serving:M,confidence:{type:'STRING',enum:['low','medium','high']},uncertainty:T,tips:A(T)});
 const SAMPLE={title:'Sample: chicken thigh curry + rice (3 day batch)',dishes:[{name:'Chicken thigh curry',ingredients:['chicken thigh','onion','tomato','coconut milk'],hidden_fats:'Coconut oil and coconut milk',grams_min:650,grams_max:800},{name:'Matta rice, cooked',ingredients:['matta rice'],hidden_fats:'None likely',grams_min:750,grams_max:900}],servings:3,total:{kcal:2550,protein:135,carbs:270,fat:102},per_serving:{kcal:850,protein:45,carbs:90,fat:34},confidence:'medium',uncertainty:'This is fixed sample data, not an analysis of your photo.',tips:['Say the raw weight of chicken and rice.','Count spoons of oil used.']};
 
 async function run(recipe){if(busy)return;const btn=$(recipe?'rec':'go'),label=btn.textContent;err('');const note=$('note').value.trim();
@@ -235,7 +237,7 @@ S.presets[0].made=day();Object.assign(S.presets[0],{fib:r(num(t.fiber)/n),sug:r(
 function show(a){const tot={kcal:num(a.total.kcal),p:num(a.total.protein),c:num(a.total.carbs),f:num(a.total.fat)};let div=Math.max(1,num(a.servings));
 const el=$('res');el.hidden=false;
 el.innerHTML=`<h2>${esc(a.title)}</h2><p><b>Confidence: ${esc(a.confidence)}.</b> ${esc(a.uncertainty)}</p>
-<ul>${a.dishes.map(d=>`<li><b>${esc(d.name)}</b>, ${+d.grams_min}–${+d.grams_max} g<br><small>${esc(d.ingredients.join(', '))}. Fats: ${esc(d.hidden_fats)}</small></li>`).join('')}</ul>
+<ul>${a.dishes.map(d=>`<li><b>${esc(d.name)}</b>, ${d.unit==='piece'?`${+d.quantity} piece${+d.quantity===1?'':'s'} (about ${+d.grams_min}–${+d.grams_max} g)`:d.unit==='ml'?`${+d.quantity} ml`:`${+d.grams_min}–${+d.grams_max} g`}<br><small>${esc(d.ingredients.join(', '))}. Fats: ${esc(d.hidden_fats)}</small></li>`).join('')}</ul>
 <p>Total batch: ${Math.round(tot.kcal)} kcal, P ${r(tot.p)}, C ${r(tot.c)}, F ${r(tot.f)}</p>
 <div class="row"><label>Your portion<select id="div">${[1,2,3,4,5,6].map(n=>`<option value="${n}">${n==1?'All (1x)':'1/'+n}</option>`).join('')}<option value="0">Custom</option></select></label><label>Split into<input id="cus" type="number" min="1" step="0.5"></label></div>
 <label>Name<input id="nm" value="${esc(a.title)}"></label>
@@ -381,9 +383,14 @@ const j=await res.json();
 if(j.status!==1||!j.product)return out.innerHTML='<p>Product not found. Log it manually under Add a meal, or add a preset in Batches.</p>';
 const n=j.product.nutriments||{},g=k=>+n[k+'_100g']||0,kcal=+n['energy-kcal_100g']||(+n['energy_100g']||0)/4.184;
 const base={name:[j.product.brands,j.product.product_name].filter(Boolean).join(' ').trim()||'Packaged food',kcal,p:g('proteins'),c:g('carbohydrates'),f:g('fat'),fib:g('fiber'),sug:g('sugars')};
+const sg=+((String(j.product.serving_size||'').match(/(\d+(?:\.\d+)?)\s*g\b/i)||[])[1])||0;
 const sv=(String(j.product.serving_size||'').match(/(\d+(?:\.\d+)?)\s*g\b/i)||[])[1];
-out.innerHTML=`<b>${esc(base.name)}</b><br><small>Per 100 g: ${Math.round(base.kcal)} kcal, protein ${r(base.p)} g, carbs ${r(base.c)} g, fat ${r(base.f)} g</small><div class="row"><label>Grams eaten<input id="bcgm" type="number" inputmode="decimal" value="${sv||100}"></label></div><div class="row"><button class="pri" id="bcl">Add to log</button><button id="bcs">Save as batch</button></div>`;
-const scaled=()=>{const gr=num($('bcgm').value),m=gr/100;return {name:`${base.name} (${gr} g)`,kcal:r(base.kcal*m),p:r(base.p*m),c:r(base.c*m),f:r(base.f*m),fib:r(base.fib*m),sug:r(base.sug*m)}};
+const cnt=+((String(j.product.serving_size||'').match(/^(\d+(?:\.\d+)?)\s+(?!g\b|ml\b)[a-z]/i)||[])[1])||1;
+const isEgg=/egg/i.test(base.name),perPiece=isEgg?50:sg?+(sg/cnt).toFixed(1):100;
+out.innerHTML=`<b>${esc(base.name)}</b><br><small>Per 100 g: ${Math.round(base.kcal)} kcal, protein ${r(base.p)} g, carbs ${r(base.c)} g, fat ${r(base.f)} g</small><div class="row"><label>Count as<select id="bcunit"><option value="g">Grams</option><option value="pc">Pieces</option></select></label></div><div class="row"><label id="bcl1">Grams eaten<input id="bcgm" type="number" inputmode="decimal" value="${sg||100}"></label><label id="bcl2" hidden>Pieces eaten<input id="bcpc" type="number" inputmode="decimal" value="1"></label><label id="bcl3" hidden>Grams per piece<input id="bcgp" type="number" inputmode="decimal" value="${perPiece}"></label></div><div class="row"><button class="pri" id="bcl">Add to log</button><button id="bcs">Save as batch</button></div>`;
+$('bcunit').onchange=()=>{const pc=$('bcunit').value==='pc';$('bcl1').hidden=pc;$('bcl2').hidden=!pc;$('bcl3').hidden=!pc};
+if(isEgg){$('bcunit').value='pc';$('bcunit').onchange()}
+const scaled=()=>{const pc=$('bcunit').value==='pc',n=pc?num($('bcpc').value):num($('bcgm').value),gr=pc?n*num($('bcgp').value):n,m=gr/100;return {name:`${base.name} (${pc?n+' pc':gr+' g'})`,kcal:r(base.kcal*m),p:r(base.p*m),c:r(base.c*m),f:r(base.f*m),fib:r(base.fib*m),sug:r(base.sug*m)}};
 $('bcl').onclick=()=>log(scaled());
 $('bcs').onclick=e=>{S.presets.unshift({id:uid(),...scaled(),made:day()});save();e.target.textContent='Batch saved'};
 }catch(e){out.innerHTML=`<p>${e.name==='AbortError'?'Lookup timed out. Try again.':'Could not look up this barcode. Check your connection, or add the food manually.'}</p>`}
