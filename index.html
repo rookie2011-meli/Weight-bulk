@@ -9,12 +9,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>BulkTrack Kerala</title>
 <style>
-:root{color-scheme:light;--bg:#f1f6ec;--card:#fff;--ink:#102018;--mut:#4d5f53;--leaf:#12533a;--tur:#f2b705;--red:#b3261e;--line:#c5d5c6}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1811;--card:#15261c;--ink:#eff6ea;--mut:#a9bcae;--leaf:#2f8a62;--line:#2e4738;--red:#ff8d84}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0c1811;--card:#15261c;--ink:#eff6ea;--mut:#a9bcae;--leaf:#2f8a62;--line:#2e4738;--red:#ff8d84}
+:root{color-scheme:light;--bg:#f4f7f3;--card:#ffffff;--ink:#14231c;--mut:#55675c;--leaf:#1f7a5a;--tur:#ffb703;--red:#c2412d;--line:#d6e2d9;--head:#0f3d30}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1612;--card:#132319;--ink:#e9f5ee;--mut:#a3b8ab;--leaf:#34a078;--line:#264234;--red:#ff8a7a;--head:#0a2a21}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1612;--card:#132319;--ink:#e9f5ee;--mut:#a3b8ab;--leaf:#34a078;--line:#264234;--red:#ff8a7a;--head:#0a2a21}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Noto Sans Malayalam",sans-serif;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-header{background:#12372a;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:6px solid var(--tur);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:6px solid var(--tur);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 h1{font-size:1.25rem;margin:0}h2{font-size:1.1rem;margin:0 0 8px;border-left:4px solid var(--tur);padding-left:8px}
 main{max-width:560px;margin:auto;padding:12px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -39,6 +39,28 @@ nav button.on{background:var(--tur);color:#102018}
 dialog{width:min(520px,94vw);border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 input[type=checkbox]{width:24px;min-height:24px;flex:none}
 :focus-visible{outline:3px solid var(--tur)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.bigline{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.bigline .big{font-size:2.2rem}
+.left{margin-left:auto;color:var(--mut);font-size:.9rem}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.macros .bar{height:8px;margin:6px 0 0}
+.mealgrid{display:grid;gap:8px}
+.mealcard{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mealcard button{width:auto;min-height:40px;padding:6px 16px}
+#fab{position:fixed;right:18px;bottom:calc(90px + env(safe-area-inset-bottom));width:60px;height:60px;min-height:60px;border-radius:50%;padding:0;background:var(--tur);color:#102018;font-size:2rem;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.3);border:none}
+.bigbtn{min-height:72px;font-size:1.1rem}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chips button{width:auto;min-height:40px;border-radius:99px;padding:6px 14px;font-size:.9rem}
+.chips button.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.streakcard{border-left:5px solid var(--tur)}
+.streakrow{display:flex;gap:12px;align-items:center}.flame{font-size:2.2rem}
+.barchart{display:flex;align-items:flex-end;gap:6px;height:150px;margin:10px 0 4px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.colbar{width:100%;border-radius:8px 8px 0 0;min-height:2px}
+.prefgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prefgrid .full{grid-column:1/-1}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -48,10 +70,12 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 
 <div data-tab="today">
 <div id="nag" class="err" role="status"></div>
+<div id="streakTop" class="card streakcard"></div>
 <section>
  <div class="row"><label>Date<input type="date" id="date"></label></div>
  <div id="sum"></div><p id="net"></p><p id="macro"></p><div class="row"><button id="cpy">Copy yesterday's meals</button></div>
 </section>
+<section><h2>Meals</h2><div id="meals" class="mealgrid"></div></section>
 <section><h2>Quick add</h2><div id="quick"></div>
  <div class="row"><div id="water"></div><button class="sm" data-water="1">+1 glass</button><button class="sm" data-water="-1">Undo</button></div>
 </section>
@@ -75,10 +99,10 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <div data-tab="add" hidden>
 <section>
  <h2>Analyse a meal</h2>
- <div class="row"><label class="btn pri">Take photo<input type="file" accept="image/*" capture="environment" class="pic" hidden></label><label class="btn">Upload<input type="file" accept="image/*" multiple class="pic" hidden></label></div>
+ <div class="row"><label class="btn pri bigbtn">Take photo<input type="file" accept="image/*" capture="environment" class="pic" hidden></label><label class="btn bigbtn">Upload<input type="file" accept="image/*" multiple class="pic" hidden></label></div>
  <div id="prev" class="row"></div><button id="clr" hidden>Remove photos</button>
  <div class="row"><select id="lang" aria-label="Voice language"><option value="ml-IN">Malayalam</option><option value="en-AU">English (AU)</option></select><button id="mic">Start voice note</button></div>
- <label>Meal slot<select id="slot"><option value="">Auto (by time)</option><option>Breakfast</option><option>Lunch</option><option>Shake/Snack</option><option>Dinner</option></select></label>
+ <small>Meal slot</small><div id="slotchips" class="chips"></div><select id="slot" hidden><option value="">Auto (by time)</option><option>Breakfast</option><option>Lunch</option><option>Shake/Snack</option><option>Dinner</option></select>
 <label>Note / transcript (edit freely)<textarea id="note" rows="3" placeholder="e.g. 3 days batch, 1kg chicken thigh, 3 tbsp velichenna"></textarea></label>
  <div class="row"><button class="pri" id="go">Analyse meal</button></div>
  </section>
@@ -90,9 +114,18 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <section id="res" hidden></section>
 </div>
 
+<div data-tab="plan" hidden>
+<section><h2>Meal ideas and recipes</h2><small>Tell us what you eat and what you have. Gemini suggests meals that fit your targets. Check allergies yourself before cooking.</small>
+<div id="prefs" class="prefgrid"></div>
+<div class="row"><button class="pri" id="ideasgo">Get 5 meal ideas</button></div>
+<div id="ideas"></div></section>
+<section><h2>My meal plan</h2><small>Choose one saved batch for each meal. The plan stays the same until you change it.</small><div id="plansel"></div></section>
+<section><h2>Plan check</h2><div id="planout"></div><div class="row"><button class="pri" id="planlog">Log planned meals for this date</button></div></section>
+</div>
 <div data-tab="lib" hidden><section><h2>Saved batches</h2><small>Starter values are rough estimates per portion. Edit them to match your recipe.</small><div class="row"><button id="newp">Add a preset</button></div><div id="lib"></div></section></div>
 
 <div data-tab="wt" hidden>
+<section><h2>Last 7 days</h2><div id="bars"></div></section>
 <section><h2 id="wtitle">Weight</h2><div id="prog"></div><div id="goal"></div>
  <div class="row"><label>kg<input id="kg" type="number" step="0.1" inputmode="decimal"></label><label>Date<input id="kgd" type="date"></label></div>
  <div class="row"><label>Waist cm<input id="waist" type="number" step="0.1" inputmode="decimal"></label><label>Note<input id="wnote" maxlength="60"></label></div>
@@ -103,7 +136,8 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 </div>
 </main>
 
-<nav><button data-go="today" class="on">Today</button><button data-go="add">Add meal</button><button data-go="lib">Batches</button><button data-go="wt">Weight</button></nav>
+<button id="fab" aria-label="Add meal">+</button>
+<nav><button data-go="today" class="on">Today</button><button data-go="add">Add meal</button><button data-go="lib">Batches</button><button data-go="plan">Plan</button><button data-go="wt">Progress</button></nav>
 
 <dialog id="set">
 <h2>Settings</h2>
@@ -153,10 +187,12 @@ const bar=(v,max,extra='')=>`<div class="bar">${extra}<i style="width:${Math.min
 
 function render(){
 const t=totals(),mid=(C.lo+C.hi)/2,max=C.hi*1.2,x=v=>v/max*100,d=t.kcal-mid;
-$('sum').innerHTML=`<span class="big">${Math.round(t.kcal)}</span> kcal
-<div class="bar"><i style="left:${x(C.lo)}%;width:${x(C.hi-C.lo)}%;background:var(--tur)"></i><i style="width:${Math.min(100,x(t.kcal))}%;background:var(--leaf);top:6px;bottom:6px"></i><i style="left:${x(mid)}%;width:3px;background:var(--red)"></i></div>
-<small>Yellow band ${C.lo}–${C.hi}, red line ${mid}. ${d>=0?'+':''}${Math.round(d)} kcal against midpoint.</small>
-<p>Protein ${r(t.p)} / ${C.pt} g</p>${bar(t.p,C.pt)}<small>Carbs ${r(t.c)} g, fat ${r(t.f)} g</small>${nudge(t)}`;
+const midKcal=(C.lo+C.hi)/2,tc=Math.round(midKcal*0.5/4),tf=Math.round(midKcal*0.25/9),tp=C.pt;
+$('sum').innerHTML=`<div class="card"><small>Calories</small><div class="bigline"><b class="big">${Math.round(t.kcal)}</b><span>/ ${C.hi} cal</span><span class="left">${Math.max(0,Math.round(C.hi-t.kcal))} left</span></div>${bar(t.kcal,C.hi)}<small>Target ${C.lo}–${C.hi} cal</small></div>
+<div class="card macros">${[['Carbs',t.c,tc],['Fat',t.f,tf],['Protein',t.p,tp]].map(([n,v,g])=>`<div><small>${n}</small><div><b>${r(v)}</b> / ${g} g</div>${bar(v,g)}</div>`).join('')}</div>
+<small>Carb and fat targets are estimates from your calorie range.</small>
+${nudge(t)}`;
+meals();
 $('log').innerHTML=SLOTS.map(sl=>{const items=S.entries.filter(e=>e.date==$('date').value&&(e.slot||'Shake/Snack')==sl);return items.length?`<h3>${sl}</h3>`+items.map(e=>`<div class="item row"><div><b>${esc(e.name)}</b><br><small>${Math.round(e.kcal)} kcal, ${r(e.p)} g protein</small></div><span class="row"><button class="sm" data-edit="${esc(e.id)}">Edit</button><button class="sm" data-del="${esc(e.id)}">Delete</button></span></div>`).join(''):''}).join('')||'<p class="mut">Nothing logged for this date. Add a meal or a saved batch.</p>';
 $('lib').innerHTML=S.presets.map(p=>`<div class="item" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${p.kcal} kcal, P ${p.p}, C ${p.c}, F ${p.f} per portion</small>${boxInfo(p)}
 <div class="row"><label>Portions<input type="number" value="1" min="0.25" step="0.25"></label><button class="pri" data-act="log">Log</button><button class="sm" data-act="edit">Edit</button><button class="sm" data-act="rm">Remove</button></div></div>`).join('');
@@ -301,7 +337,9 @@ const score=x=>loss?x.p/x.kcal:Math.min(x.p,p)/(p||1)+Math.min(x.kcal,k)/k;
 $('next').innerHTML=k<=0?'<p>You have reached your calorie limit for this day.</p>':ok.sort((a,b)=>score(b)-score(a)).slice(0,3).map(x=>`<div class="row"><button data-eat="${esc(x.id)}">+ ${esc(x.name)} (${x.kcal} kcal, ${x.p} g protein)</button></div>`).join('')||'<p class="mut">No saved batch fits what is left.</p>'}
 function streak(){const by={};S.entries.forEach(e=>{const d=by[e.date]??={k:0,p:0};d.k+=num(e.kcal);d.p+=num(e.p)});
 const run=ok=>{const d=new Date();d.setHours(12,0,0,0);if(!ok(by[day(d)]))d.setDate(d.getDate()-1);let n=0;while(ok(by[day(d)])){n++;d.setDate(d.getDate()-1)}return n};
-$('streak').innerHTML=`<p>🔥 Logging streak: <b>${run(x=>!!x)}</b> days. On target: <b>${run(x=>!!x&&x.k>=C.lo&&x.k<=C.hi&&x.p>=C.pt)}</b> days.</p>`}
+const ls=run(x=>!!x),ts=run(x=>!!x&&x.k>=C.lo&&x.k<=C.hi&&x.p>=C.pt);
+$('streak').innerHTML=`<p>Logging streak: <b>${ls}</b> days. On target: <b>${ts}</b> days.</p>`;
+$('streakTop').innerHTML=`<div class="streakrow"><span class="flame">🔥</span><div><b>${ls}-day</b> logging streak<br><small>${ts} day${ts===1?'':'s'} on target in a row</small></div></div>`}
 function goalDate(){const loss=C.type?C.type=='loss':C.mode=='loss',w=S.weights.filter(x=>x.date>=day(new Date(Date.now()-42*864e5))).sort((a,b)=>a.date.localeCompare(b.date));
 let msg='Log your weight over at least 2 weeks to see an estimated goal date.';
 if(w.length>1){const days=(new Date(w.at(-1).date)-new Date(w[0].date))/864e5,now=+w.at(-1).kg,left=(C.goal-now)*(loss?-1:1);
@@ -312,7 +350,19 @@ $('goal').innerHTML=`<p>${msg}</p>`}
 $('theme').onclick=()=>{const el=document.documentElement,dark=el.dataset.theme?el.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;el.dataset.theme=dark?'light':'dark';try{localStorage.setItem('bt_theme',el.dataset.theme)}catch(e){}};
 try{const th=localStorage.getItem('bt_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
 CLICK.push((b,d,e)=>{if(d.eat){const x=S.presets.find(q=>q.id==d.eat);if(x)log(x)}});
-function extra(){tips();renderEx();eatNext();streak();goalDate();
+function meals(){const list=S.entries.filter(e=>e.date==$('date').value);
+$('meals').innerHTML=SLOTS.map(sl=>{const items=list.filter(e=>(e.slot||'Shake/Snack')==sl),k=items.reduce((a,e)=>a+num(e.kcal),0);
+return `<div class="mealcard"><div><b>${sl}</b><br><small>${items.length?`${Math.round(k)} kcal · ${items.length} item${items.length>1?'s':''}`:'Nothing logged'}</small></div><button class="pri" data-slotlog="${sl}">Log</button></div>`}).join('')}
+CLICK.push((b,d)=>{if(d.slotlog){go('add');setChip(d.slotlog);$('note').focus()}});
+$('fab').onclick=()=>{go('add');setChip('')};
+function setChip(v){$('slot').value=v;document.querySelectorAll('[data-chip]').forEach(x=>x.classList.toggle('on',x.dataset.chip===v))}
+if(!$('slotchips').innerHTML){$('slotchips').innerHTML=[['','Auto'],...SLOTS.map(s=>[s,s])].map(([v,l])=>`<button data-chip="${v}">${l}</button>`).join('');setChip('')}
+CLICK.push((b,d)=>{if(d.chip!==undefined)setChip(d.chip)});
+function bars(){const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return day(d)});
+const tot=days.map(k=>S.entries.filter(e=>e.date==k).reduce((a,e)=>a+num(e.kcal),0)),pro=days.map(k=>S.entries.filter(e=>e.date==k).reduce((a,e)=>a+num(e.p),0));
+const chart=(vals,max,col,label)=>`<small>${label}</small><div class="barchart">${vals.map((v,i)=>{const lab=new Date(days[i]+'T12:00').toLocaleDateString('en-AU',{weekday:'short'});return `<div class="col"><div class="colbar" style="height:${Math.round(Math.min(v,max)/max*100)}%;background:${col(v)}"></div><small>${lab}</small></div>`}).join('')}</div>`;
+$('bars').innerHTML=chart(tot,Math.max(C.hi*1.2,...tot,1),v=>v>C.hi?'var(--red)':v>=C.lo?'var(--leaf)':'var(--tur)',`Calories (target ${C.lo}–${C.hi})`)+chart(pro,Math.max(C.pt*1.2,...pro,1),v=>v>=C.pt?'var(--leaf)':'var(--tur)',`Protein (target ${C.pt} g)`)+'<small>Green = on target, yellow = under, red = over.</small>'}
+function extra(){tips();renderEx();bars();planRender();eatNext();streak();goalDate();
 const recent=[...new Map(S.entries.map(e=>[e.name,e])).values()].slice(-3);
 $('quick').innerHTML=S.quick.map((q,i)=>`<div class="row"><button data-q="${i}">+ ${q.name} (${q.kcal} kcal)</button></div>`).join('')+recent.map(e=>`<div class="row"><button data-again="${esc(e.id)}">Again: ${esc(e.name)}</button></div>`).join('');
 $('water').textContent=`Water: ${S.water[$('date').value]||0} / 8 glasses`;
@@ -412,6 +462,50 @@ async function startScan(){
 $('bcscan').onclick=startScan;
 $('scanstop').onclick=stopScan;
 $('scanner').addEventListener('close',()=>stopScan());
+S.plan??={};
+function planRender(){$('plansel').innerHTML=SLOTS.map(s=>`<label>${s}<select data-plan="${s}"><option value="">Nothing planned</option>${S.presets.map(p=>`<option value="${esc(p.id)}"${S.plan[s]==p.id?' selected':''}>${esc(p.name)} (${Math.round(num(p.kcal))} kcal)</option>`).join('')}</select></label>`).join('');
+const picked=SLOTS.map(s=>S.presets.find(p=>p.id==S.plan[s])).filter(Boolean);
+if(!picked.length){$('planout').innerHTML='<p class="mut">Choose meals above to see your totals and guidance.</p>';return}
+const k=picked.reduce((a,p)=>a+num(p.kcal),0),pr=picked.reduce((a,p)=>a+num(p.p),0),fb=picked.reduce((a,p)=>a+num(p.fib),0),su=picked.reduce((a,p)=>a+num(p.sug),0),loss=losing(),tl=[];
+if(k<C.lo)tl.push(`Plan is ${Math.round(C.lo-k)} kcal below your minimum. Add a snack or a second portion.`);
+else if(k>C.hi)tl.push(`Plan is ${Math.round(k-C.hi)} kcal above your maximum. ${loss?'Swap one fried or oily meal for a lighter one.':'That is fine for gaining, but check your weight trend.'}`);
+else tl.push('Calories are within your range.');
+tl.push(pr<C.pt?`Protein is ${Math.round(C.pt-pr)} g short. Add eggs, curd, chicken, fish or dal.`:'Protein target covered.');
+if(picked.some(p=>p.fib!=null)&&fb<C.fibt)tl.push(`Fibre is about ${Math.round(fb)} g of ${C.fibt} g. Add vegetables, pulses or fruit.`);
+if(picked.some(p=>p.sug!=null)&&su>C.sugt)tl.push(`Sugar is about ${Math.round(su)} g, over your ${C.sugt} g limit.`);
+$('planout').innerHTML=`<p><b>${Math.round(k)} kcal</b> · <b>${Math.round(pr)} g protein</b> planned across ${picked.length} meal${picked.length>1?'s':''}</p><ul>${tl.map(t=>`<li>${t}</li>`).join('')}</ul><small>Estimates from your saved batches. General guidance, not medical advice.</small>`}
+$('plansel').onchange=e=>{const s=e.target.dataset.plan;if(!s)return;S.plan[s]=e.target.value;save()};
+$('planlog').onclick=()=>{const todo=SLOTS.map(s=>[s,S.presets.find(p=>p.id==S.plan[s])]).filter(x=>x[1]);if(!todo.length)return err('Choose at least one planned meal first.');todo.forEach(([s,p])=>log({...p,slot:s}))};
+S.prefs??={diet:'Non-veg',cuisine:'Kerala & South Indian',stock:'Average',skill:'Basic',time:'5–15 min',people:'1',allergies:'',dislikes:'',stockText:'',extra:''};
+let IDEAS=[];
+const IDEA_SCHEMA=O({ideas:A(O({name:T,slot:{type:'STRING',enum:SLOTS},why:T,ingredients:A(T),steps:A(T),prep_minutes:N,kcal:N,protein:N,carbs:N,fat:N,confidence:{type:'STRING',enum:['low','medium','high']}}))});
+const SAMPLE_IDEAS=[
+{name:'Egg roast with matta rice',slot:'Dinner',why:'High protein, uses common pantry items, close to your daily target.',ingredients:['2 eggs','1 onion','1 tomato','1 tsp chilli powder','1 tsp coconut oil','1 cup cooked matta rice'],steps:['Boil and halve the eggs.','Fry onion and tomato in coconut oil with the spices.','Add the eggs and toss to coat.','Serve with rice.'],prep_minutes:20,kcal:620,protein:28,carbs:75,fat:22,confidence:'medium'},
+{name:'Banana peanut oat shake',slot:'Shake/Snack',why:'Easy calories and protein between meals.',ingredients:['250 ml full-cream milk','1 banana','2 tbsp peanut butter','40 g oats'],steps:['Blend everything until smooth.'],prep_minutes:5,kcal:620,protein:26,carbs:80,fat:20,confidence:'medium'}];
+function prefsRender(){const p=S.prefs,sel=(k,l,o)=>`<label>${l}<select data-pref="${k}">${o.map(x=>`<option${p[k]==x?' selected':''}>${x}</option>`).join('')}</select></label>`,txt=(k,l)=>`<label class="full">${l}<input data-pref="${k}" value="${esc(p[k]||'')}"></label>`;
+$('prefs').innerHTML=sel('diet','Diet',['Non-veg','Vegetarian','Eggetarian','Vegan'])+sel('cuisine','Cuisine',['Kerala & South Indian','Mixed Indian','International','Whatever is easiest'])+sel('stock','Kitchen stock',['Empty','Basic','Average','Well-stocked'])+sel('skill','Cooking skill',['Novice','Basic','Intermediate','Advanced'])+sel('time','Time per meal',['Under 5 min','5–15 min','15+ min'])+sel('people','People eating',['1','2','3','4+'])+txt('allergies','Allergies or foods to avoid')+txt('dislikes','Foods you dislike')+txt('stockText','What is in my kitchen now (e.g. eggs, rice, curd)')+txt('extra','Anything else')}
+function readPrefs(){document.querySelectorAll('[data-pref]').forEach(el=>S.prefs[el.dataset.pref]=el.value)}
+function buildPrompt(){const days=[...Array(7)].map((_,i)=>day(new Date(Date.now()-i*864e5))).map(k=>S.entries.filter(e=>e.date==k)).filter(v=>v.length),
+avg=days.length?Math.round(days.reduce((a,v)=>a+v.reduce((b,e)=>b+num(e.kcal),0),0)/days.length):0;
+return `You are a practical meal planner and home-cooking assistant for someone in Kerala, India. Suggest 5 meal ideas that fit this person. Goal: ${losing()?'lose':'gain'} weight from ${C.start} kg to ${C.goal} kg. Daily targets: ${C.lo}-${C.hi} kcal, protein ${C.pt} g, fibre ${C.fibt} g, sugar under ${C.sugt} g. Recent average intake: ${avg} kcal a day over ${days.length} logged days. Preferences: ${JSON.stringify(S.prefs)}. Rules: never include anything in the allergies or foods-to-avoid fields, and respect the diet. Use the kitchen list where given, and assume common pantry staples (oil, salt, spices, rice, onion, tomato) otherwise. Match the stated cooking skill and time. Spread ideas across meal slots, mostly Breakfast, Lunch and Dinner, and include at least one shake or snack. Give per-serving estimates for calories, protein, carbs and fat, include hidden cooking fat such as coconut oil or ghee, and set confidence honestly. Keep steps short and safe.`}
+async function askGemini(prompt,schema){if(!key)throw new Error('Add your Gemini key in Settings, or turn on Demo mode.');
+const send=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema}})});
+let res=await send();if(res.status==503){await new Promise(z=>setTimeout(z,4000));res=await send()}
+const j=await res.json().catch(()=>({}));
+if(!res.ok)throw new Error(res.status==429?'Free limit reached. Try again later.':res.status==503?'Google’s model is busy. Try again in a minute.':`Gemini error ${res.status}. Check your key in Settings.`);
+return JSON.parse(j.candidates[0].content.parts.filter(p=>p.text&&!p.thought).map(p=>p.text).join(''))}
+function ideaPreset(i){return {...P(`${i.name} (1 serving)`,num(i.kcal),num(i.protein),num(i.carbs),num(i.fat)),made:day(),steps:i.steps}}
+function showIdeas(list,note){$('ideas').innerHTML=(note?`<p class="mut">${esc(note)}</p>`:'')+list.map((i,n)=>`<div class="idea"><b>${esc(i.name)}</b><br><small>${esc(i.slot)} · ${+i.prep_minutes} min · confidence ${esc(i.confidence)}</small><p>${esc(i.why)}</p><small>${+i.kcal} kcal · protein ${+i.protein} g · carbs ${+i.carbs} g · fat ${+i.fat} g per serving</small><details><summary>Ingredients and steps</summary><ul>${i.ingredients.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><ol>${i.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details><div class="row"><button class="sm" data-ssave="${n}">Save as batch</button><button class="sm pri" data-suse="${n}">Use for ${esc(i.slot)}</button></div></div>`).join('')+'<small>AI estimates, not a nutrition database. Check allergies and portions.</small>';
+document.querySelectorAll('[data-ssave]').forEach(b=>b.onclick=()=>{S.presets.unshift(ideaPreset(IDEAS[+b.dataset.ssave]));save();b.textContent='Saved'});
+document.querySelectorAll('[data-suse]').forEach(b=>b.onclick=()=>{const i=IDEAS[+b.dataset.suse],p=ideaPreset(i);S.presets.unshift(p);S.plan[i.slot]=p.id;save();b.textContent='Added to plan'})}
+$('ideasgo').onclick=async()=>{readPrefs();save();const b=$('ideasgo');b.disabled=true;b.textContent='Thinking…';$('ideas').innerHTML='';
+try{let list,note='';
+if(C.demo){list=SAMPLE_IDEAS;note='Demo mode: sample ideas. Turn Demo mode off in Settings for ideas made for you.'}
+else list=(await askGemini(buildPrompt(),IDEA_SCHEMA)).ideas;
+IDEAS=list;showIdeas(list,note);err('')}
+catch(e){err(e.message)}
+finally{b.disabled=false;b.textContent='Get 5 meal ideas'}};
+prefsRender();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
