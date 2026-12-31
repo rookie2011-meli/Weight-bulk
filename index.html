@@ -61,6 +61,11 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 .prefgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .prefgrid .full{grid-column:1/-1}
 .idea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.nutrow{margin:10px 0}
+.nutrow div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nutrow span{color:var(--mut)}
+.nutrow{margin:10px 0}
+#nutr h3{font-size:.95rem;margin:14px 0 2px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -125,6 +130,9 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <div data-tab="lib" hidden><section><h2>Saved batches</h2><small>Starter values are rough estimates per portion. Edit them to match your recipe.</small><div class="row"><button id="newp">Add a preset</button></div><div id="lib"></div></section></div>
 
 <div data-tab="wt" hidden>
+<section><h2>Nutrition</h2>
+<div class="row"><button class="sm pri" id="nutD">Today</button><button class="sm" id="nut7">7-day average</button></div>
+<div id="nutr"></div></section>
 <section><h2>Last 7 days</h2><div id="bars"></div></section>
 <section><h2 id="wtitle">Weight</h2><div id="prog"></div><div id="goal"></div>
  <div class="row"><label>kg<input id="kg" type="number" step="0.1" inputmode="decimal"></label><label>Date<input id="kgd" type="date"></label></div>
@@ -207,7 +215,7 @@ $('chart').innerHTML=pts.length?`<svg viewBox="0 0 320 160" width="100%" role="i
 $('wl').innerHTML=w.reverse().slice(0,8).map(e=>`<div class="item row"><span>${esc(e.date)}: ${+e.kg} kg${e.waist?`, waist ${e.waist} cm`:''}${e.note?` (${esc(e.note)})`:''}</span><button class="sm" data-wdel="${esc(e.date)}">Delete</button></div>`).join('');extra()}
 
 function go(n){document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!=n);document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==n));scrollTo(0,0)}
-const extras=(o,m=1)=>Object.fromEntries(['fib','sug'].filter(k=>o[k]!=null).map(k=>[k,r(num(o[k])*m)]));
+const extras=(o,m=1)=>Object.fromEntries(['fib','sug','sat','sod','calc','iron','vitc'].filter(k=>o[k]!=null).map(k=>[k,r(num(o[k])*m)]));
 function log(o,m=1){const slot=o.slot||autoSlot();if(o.left!=null)o.left=Math.max(0,r(o.left-m));S.entries.push({id:uid(),date:$('date').value,name:o.name,slot,...extras(o,m),...Object.fromEntries(F.map(k=>[k,r(num(o[k])*m)]))});err('');save();go('today')}
 
 let last=null;
@@ -242,9 +250,9 @@ rec.onend=()=>{rec=null;$('mic').textContent='Start voice note'};
 try{rec.start();$('mic').textContent='Stop recording';err('')}catch(e){rec=null;err(noVoice)}};
 $('lang').onchange=e=>{C.lang=e.target.value;rec?.stop();save()};
 
-const SYS="You are a nutrition analyst specializing in Kerala/South Indian home cooking and bulk meal prep for {WHO}. Estimate dishes, likely ingredients, hidden cooking fats (coconut oil, ghee, coconut milk/grated coconut), realistic gram ranges, and macros (calories, protein, carbs, fat). If the user notes multi-day batch prep (e.g., '3 days batch'), return both total batch macros and per-serving macros. Mention photo-based uncertainty clearly, give confidence level, and add 1-2 brief tips to improve accuracy. For each dish choose the natural unit: use piece with a count for things eaten as whole items (eggs, idli, dosa, chapati, parotta, banana, pieces of chicken), g for solid food, and ml for drinks. Put the count or amount in quantity, in that unit.";
+const SYS="You are a nutrition analyst specializing in Kerala/South Indian home cooking and bulk meal prep for {WHO}. Estimate dishes, likely ingredients, hidden cooking fats (coconut oil, ghee, coconut milk/grated coconut), realistic gram ranges, and macros (calories, protein, carbs, fat). If the user notes multi-day batch prep (e.g., '3 days batch'), return both total batch macros and per-serving macros. Mention photo-based uncertainty clearly, give confidence level, and add 1-2 brief tips to improve accuracy. For each dish choose the natural unit: use piece with a count for things eaten as whole items (eggs, idli, dosa, chapati, parotta, banana, pieces of chicken), g for solid food, and ml for drinks. Put the count or amount in quantity, in that unit. For the total, also estimate fibre (g), sugar (g), saturated fat (g), sodium (mg), calcium (mg), iron (mg) and vitamin C (mg). Use 0 if you truly cannot estimate a value.";
 const T={type:'STRING'},N={type:'NUMBER'},A=items=>({type:'ARRAY',items}),O=p=>({type:'OBJECT',properties:p,required:Object.keys(p)});
-const M=O({kcal:N,protein:N,carbs:N,fat:N,fiber:N,sugar:N});
+const M=O({kcal:N,protein:N,carbs:N,fat:N,fiber:N,sugar:N,saturated_fat:N,sodium_mg:N,calcium_mg:N,iron_mg:N,vitamin_c_mg:N});
 const SCHEMA=O({title:T,dishes:A(O({name:T,ingredients:A(T),hidden_fats:T,grams_min:N,grams_max:N,unit:{type:'STRING',enum:['g','ml','piece']},quantity:N})),servings:N,total:M,per_serving:M,confidence:{type:'STRING',enum:['low','medium','high']},uncertainty:T,tips:A(T)});
 const SAMPLE={title:'Sample: chicken thigh curry + rice (3 day batch)',dishes:[{name:'Chicken thigh curry',ingredients:['chicken thigh','onion','tomato','coconut milk'],hidden_fats:'Coconut oil and coconut milk',grams_min:650,grams_max:800},{name:'Matta rice, cooked',ingredients:['matta rice'],hidden_fats:'None likely',grams_min:750,grams_max:900}],servings:3,total:{kcal:2550,protein:135,carbs:270,fat:102},per_serving:{kcal:850,protein:45,carbs:90,fat:34},confidence:'medium',uncertainty:'This is fixed sample data, not an analysis of your photo.',tips:['Say the raw weight of chicken and rice.','Count spoons of oil used.']};
 
@@ -270,7 +278,7 @@ function addBatch(a){const n=num($('serv').value)||num(a.servings)||1,t=a.total;
 S.presets.unshift(P(`${a.title} (1 of ${n} servings)`,r(num(t.kcal)/n),r(num(t.protein)/n),r(num(t.carbs)/n),r(num(t.fat)/n)));
 S.presets[0].made=day();Object.assign(S.presets[0],{fib:r(num(t.fiber)/n),sug:r(num(t.sugar)/n)});clearPics();$('note').value=$('serv').value='';save();go('lib')}
 
-function show(a){const tot={kcal:num(a.total.kcal),p:num(a.total.protein),c:num(a.total.carbs),f:num(a.total.fat)};let div=Math.max(1,num(a.servings));
+function show(a){const NK=[['fib','fiber'],['sug','sugar'],['sat','saturated_fat'],['sod','sodium_mg'],['calc','calcium_mg'],['iron','iron_mg'],['vitc','vitamin_c_mg']];const tot={kcal:num(a.total.kcal),p:num(a.total.protein),c:num(a.total.carbs),f:num(a.total.fat)};let div=Math.max(1,num(a.servings));
 const el=$('res');el.hidden=false;
 el.innerHTML=`<h2>${esc(a.title)}</h2><p><b>Confidence: ${esc(a.confidence)}.</b> ${esc(a.uncertainty)}</p>
 <ul>${a.dishes.map(d=>`<li><b>${esc(d.name)}</b>, ${d.unit==='piece'?`${+d.quantity} piece${+d.quantity===1?'':'s'} (about ${+d.grams_min}–${+d.grams_max} g)`:d.unit==='ml'?`${+d.quantity} ml`:`${+d.grams_min}–${+d.grams_max} g`}<br><small>${esc(d.ingredients.join(', '))}. Fats: ${esc(d.hidden_fats)}</small></li>`).join('')}</ul>
@@ -280,7 +288,7 @@ el.innerHTML=`<h2>${esc(a.title)}</h2><p><b>Confidence: ${esc(a.confidence)}.</b
 <div class="row">${F.slice(0,2).map((k,i)=>`<label>${L[i]}<input type="number" id="m_${k}"></label>`).join('')}</div><div class="row">${F.slice(2).map((k,i)=>`<label>${L[i+2]}<input type="number" id="m_${k}"></label>`).join('')}</div>
 <div id="nud"></div><small>Tips: ${esc(a.tips.join(' '))}</small>
 <div class="row"><button class="pri" id="sv">Add to log</button><button id="sp">Save as batch</button></div>`;
-const cur=()=>({name:$('nm').value||a.title,slot:$('slot').value||undefined,fib:r(num(a.total.fiber)/div),sug:r(num(a.total.sugar)/div),...Object.fromEntries(F.map(k=>[k,num($('m_'+k).value)]))});
+const cur=()=>({name:$('nm').value||a.title,slot:$('slot').value||undefined,...Object.fromEntries(NK.map(([k,s])=>[k,r(num(a.total[s])/div)])),...Object.fromEntries(F.map(k=>[k,num($('m_'+k).value)]))});
 const after=()=>{const t=totals(),c=cur();F.forEach(k=>t[k]+=c[k]);$('nud').innerHTML='<b>After this meal:</b>'+nudge(t)};
 const calc=()=>{F.forEach(k=>$('m_'+k).value=r(tot[k]/div));after()};
 const sync=()=>{$('div').value=Number.isInteger(div)&&div<=6?div:0;$('cus').value=div;calc()};
@@ -362,7 +370,7 @@ function bars(){const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDat
 const tot=days.map(k=>S.entries.filter(e=>e.date==k).reduce((a,e)=>a+num(e.kcal),0)),pro=days.map(k=>S.entries.filter(e=>e.date==k).reduce((a,e)=>a+num(e.p),0));
 const chart=(vals,max,col,label)=>`<small>${label}</small><div class="barchart">${vals.map((v,i)=>{const lab=new Date(days[i]+'T12:00').toLocaleDateString('en-AU',{weekday:'short'});return `<div class="col"><div class="colbar" style="height:${Math.round(Math.min(v,max)/max*100)}%;background:${col(v)}"></div><small>${lab}</small></div>`}).join('')}</div>`;
 $('bars').innerHTML=chart(tot,Math.max(C.hi*1.2,...tot,1),v=>v>C.hi?'var(--red)':v>=C.lo?'var(--leaf)':'var(--tur)',`Calories (target ${C.lo}–${C.hi})`)+chart(pro,Math.max(C.pt*1.2,...pro,1),v=>v>=C.pt?'var(--leaf)':'var(--tur)',`Protein (target ${C.pt} g)`)+'<small>Green = on target, yellow = under, red = over.</small>'}
-function extra(){tips();renderEx();bars();planRender();eatNext();streak();goalDate();
+function extra(){tips();renderEx();bars();planRender();nutRender();eatNext();streak();goalDate();
 const recent=[...new Map(S.entries.map(e=>[e.name,e])).values()].slice(-3);
 $('quick').innerHTML=S.quick.map((q,i)=>`<div class="row"><button data-q="${i}">+ ${q.name} (${q.kcal} kcal)</button></div>`).join('')+recent.map(e=>`<div class="row"><button data-again="${esc(e.id)}">Again: ${esc(e.name)}</button></div>`).join('');
 $('water').textContent=`Water: ${S.water[$('date').value]||0} / 8 glasses`;
@@ -432,7 +440,7 @@ if(!res.ok)throw new Error('http '+res.status);
 const j=await res.json();
 if(j.status!==1||!j.product)return out.innerHTML='<p>Product not found. Log it manually under Add a meal, or add a preset in Batches.</p>';
 const n=j.product.nutriments||{},g=k=>+n[k+'_100g']||0,kcal=+n['energy-kcal_100g']||(+n['energy_100g']||0)/4.184;
-const base={name:[j.product.brands,j.product.product_name].filter(Boolean).join(' ').trim()||'Packaged food',kcal,p:g('proteins'),c:g('carbohydrates'),f:g('fat'),fib:g('fiber'),sug:g('sugars')};
+const base={name:[j.product.brands,j.product.product_name].filter(Boolean).join(' ').trim()||'Packaged food',kcal,p:g('proteins'),c:g('carbohydrates'),f:g('fat'),fib:g('fiber'),sug:g('sugars'),sat:g('saturated-fat'),sod:g('sodium')*1000,calc:g('calcium')*1000,iron:g('iron')*1000,vitc:g('vitamin-c')*1000};
 const sg=+((String(j.product.serving_size||'').match(/(\d+(?:\.\d+)?)\s*g\b/i)||[])[1])||0;
 const sv=(String(j.product.serving_size||'').match(/(\d+(?:\.\d+)?)\s*g\b/i)||[])[1];
 const cnt=+((String(j.product.serving_size||'').match(/^(\d+(?:\.\d+)?)\s+(?!g\b|ml\b)[a-z]/i)||[])[1])||1;
@@ -440,7 +448,7 @@ const isEgg=/egg/i.test(base.name),perPiece=isEgg?50:sg?+(sg/cnt).toFixed(1):100
 out.innerHTML=`<b>${esc(base.name)}</b><br><small>Per 100 g: ${Math.round(base.kcal)} kcal, protein ${r(base.p)} g, carbs ${r(base.c)} g, fat ${r(base.f)} g</small><div class="row"><label>Count as<select id="bcunit"><option value="g">Grams</option><option value="pc">Pieces</option></select></label></div><div class="row"><label id="bcl1">Grams eaten<input id="bcgm" type="number" inputmode="decimal" value="${sg||100}"></label><label id="bcl2" hidden>Pieces eaten<input id="bcpc" type="number" inputmode="decimal" value="1"></label><label id="bcl3" hidden>Grams per piece<input id="bcgp" type="number" inputmode="decimal" value="${perPiece}"></label></div><div class="row"><button class="pri" id="bcl">Add to log</button><button id="bcs">Save as batch</button></div>`;
 $('bcunit').onchange=()=>{const pc=$('bcunit').value==='pc';$('bcl1').hidden=pc;$('bcl2').hidden=!pc;$('bcl3').hidden=!pc};
 if(isEgg){$('bcunit').value='pc';$('bcunit').onchange()}
-const scaled=()=>{const pc=$('bcunit').value==='pc',n=pc?num($('bcpc').value):num($('bcgm').value),gr=pc?n*num($('bcgp').value):n,m=gr/100;return {name:`${base.name} (${pc?n+' pc':gr+' g'})`,kcal:r(base.kcal*m),p:r(base.p*m),c:r(base.c*m),f:r(base.f*m),fib:r(base.fib*m),sug:r(base.sug*m)}};
+const scaled=()=>{const pc=$('bcunit').value==='pc',n=pc?num($('bcpc').value):num($('bcgm').value),gr=pc?n*num($('bcgp').value):n,m=gr/100;return {name:`${base.name} (${pc?n+' pc':gr+' g'})`,kcal:r(base.kcal*m),p:r(base.p*m),c:r(base.c*m),f:r(base.f*m),fib:r(base.fib*m),sug:r(base.sug*m),sat:r(base.sat*m),sod:r(base.sod*m),calc:r(base.calc*m),iron:r(base.iron*m),vitc:r(base.vitc*m)}};
 $('bcl').onclick=()=>log(scaled());
 $('bcs').onclick=e=>{S.presets.unshift({id:uid(),...scaled(),made:day()});save();e.target.textContent='Batch saved'};
 }catch(e){out.innerHTML=`<p>${e.name==='AbortError'?'Lookup timed out. Try again.':'Could not look up this barcode. Check your connection, or add the food manually.'}</p>`}
@@ -505,6 +513,30 @@ else list=(await askGemini(buildPrompt(),IDEA_SCHEMA)).ideas;
 IDEAS=list;showIdeas(list,note);err('')}
 catch(e){err(e.message)}
 finally{b.disabled=false;b.textContent='Get 5 meal ideas'}};
+let NUTMODE='day';
+function nutRender(){const days=NUTMODE=='day'?[$('date').value]:[...Array(7)].map((_,i)=>day(new Date(Date.now()-i*864e5)));
+const list=S.entries.filter(e=>days.includes(e.date)),logged=new Set(list.map(e=>e.date)).size||1,dv=NUTMODE=='day'?1:logged;
+const sum=k=>list.reduce((a,e)=>a+num(e[k]),0),has=k=>list.some(e=>e[k]!=null);
+const v={kcal:sum('kcal')/dv,p:sum('p')/dv,c:sum('c')/dv,f:sum('f')/dv,water:days.reduce((a,k)=>a+num(S.water[k]),0)/dv};
+const midK=(C.lo+C.hi)/2,tc=Math.round(midK*0.5/4),tf=Math.round(midK*0.25/9);
+const row=(name,val,target,unit,note)=>`<div class="nutrow"><div><b>${name}</b><span>${r(val)} / ${target} ${unit}${note?` (${note})`:''}</span></div>${bar(val,target)}</div>`;
+const optRow=(name,key,target,unit,note)=>has(key)?row(name,sum(key)/dv,target,unit,note):`<div class="nutrow"><b>${name}</b> <span class="mut">not logged for these foods yet</span></div>`;
+const kk=v.p*4+v.c*4+v.f*9,pc=x=>kk?Math.round(x*4/kk*100):0;
+const agg={};list.forEach(e=>agg[e.name]=(agg[e.name]||0)+num(e.kcal));
+const top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,3);
+$('nutr').innerHTML=(list.length?'':'<p class="mut">Nothing logged for this period yet.</p>')+
+'<h3>Energy and macros</h3>'+row('Calories',v.kcal,C.hi,'kcal')+row('Protein',v.p,C.pt,'g')+row('Carbs',v.c,tc,'g','estimate')+row('Fat',v.f,tf,'g','estimate')+
+'<h3>Fibre and sugar</h3>'+optRow('Fibre','fib',C.fibt,'g','target')+optRow('Sugar','sug',C.sugt,'g','limit')+optRow('Saturated fat','sat',20,'g','guide')+
+'<h3>Minerals and salt</h3>'+optRow('Sodium (salt)','sod',2000,'mg','guide')+optRow('Calcium','calc',1000,'mg','adult reference')+optRow('Iron','iron',8,'mg','adult men; women need 18 mg')+
+'<h3>Vitamins</h3>'+optRow('Vitamin C','vitc',45,'mg','adult reference')+
+'<h3>Water</h3>'+row('Water',v.water,8,'glasses')+
+`<p><b>Macro split:</b> protein ${pc(v.p)}% · carbs ${pc(v.c)}% · fat ${pc(v.f)}%</p>`+
+(top.length?`<p><b>Biggest calorie sources:</b> ${top.map(([n,k])=>`${esc(n)} (${Math.round(k/dv)} kcal)`).join(', ')}</p>`:'')+
+`<small>${NUTMODE=='day'?'Today':'Average per logged day'}. Estimates from logged foods, and only foods with that nutrient logged are counted. Reference values are general guides, not personal advice. Vitamin D, B12 and others are not tracked yet.</small>`;
+$('nutD').classList.toggle('pri',NUTMODE=='day');$('nut7').classList.toggle('pri',NUTMODE!='day')}
+$('nutD').onclick=()=>{NUTMODE='day';nutRender()};
+$('nut7').onclick=()=>{NUTMODE='week';nutRender()};
+
 prefsRender();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
