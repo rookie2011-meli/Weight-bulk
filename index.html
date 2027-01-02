@@ -153,7 +153,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <small>Privacy: the key is saved unencrypted in this browser’s localStorage, so don’t use a shared device. Photos and notes are sent to Google when you analyse; free-tier data may be used to improve Google’s products. The key is never included in backups.</small>
 <div class="row"><input type="checkbox" id="demo"><span>Demo mode (sample result, no key needed)</span></div>
 <label>Profile name<input id="pname" maxlength="12"></label>
-<label>My goal<select id="mode"><option value="gain">Gain weight</option><option value="loss">Lose weight</option></select></label>
+<label>My goal<select id="mode"><option value="gain">Gain weight</option><option value="loss">Lose weight</option><option value="maintain">Maintain weight</option></select></label><small id="modehint"></small>
 <div class="row"><label>Min kcal<input type="number" id="lo"></label><label>Max kcal<input type="number" id="hi"></label></div>
 <div class="row"><label>Protein g<input type="number" id="pt"></label><label>Start kg<input type="number" id="start" step="0.1"></label><label>Goal kg<input type="number" id="goal" step="0.1"></label></div>
 <div class="row"><label>Fibre target g<input type="number" id="fibt"></label><label>Sugar limit g<input type="number" id="sugt"></label></div>
@@ -205,8 +205,8 @@ $('log').innerHTML=SLOTS.map(sl=>{const items=S.entries.filter(e=>e.date==$('dat
 $('lib').innerHTML=S.presets.map(p=>`<div class="item" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><br><small>${p.kcal} kcal, P ${p.p}, C ${p.c}, F ${p.f} per portion</small>${boxInfo(p)}
 <div class="row"><label>Portions<input type="number" value="1" min="0.25" step="0.25"></label><button class="pri" data-act="log">Log</button><button class="sm" data-act="edit">Edit</button><button class="sm" data-act="rm">Remove</button></div></div>`).join('');
 const w=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date)),now=w.length?w.at(-1).kg:C.start,pc=Math.max(0,Math.min(1,(now-C.start)/(C.goal-C.start||1)));
-$('who').textContent=S.cfg.pname+' ⇄';$('wtitle').textContent=losing()?'Weight loss':'Weight gain';
-$('prog').innerHTML=`<span class="big">${now}</span> kg${bar(pc,1)}<div>${C.start} → ${C.goal} kg. <b>${r(Math.max(0,losing()?now-C.goal:C.goal-now))} kg to go</b></div>`;
+$('who').textContent=S.cfg.pname+' ⇄';$('wtitle').textContent=modeName();
+$('prog').innerHTML=`<span class="big">${now}</span> kg${bar(pc,1)}<div>${C.start} → ${C.goal} kg. <b>${r(C.mode=='maintain'?Math.abs(now-C.goal):Math.max(0,losing()?now-C.goal:C.goal-now))} kg ${C.mode=='maintain'?'from goal':'to go'}</b></div>`;
 const wk={};w.forEach(e=>{const m=new Date(e.date+'T12:00');m.setDate(m.getDate()-(m.getDay()+6)%7);(wk[day(m)]??=[]).push(+e.kg)});
 const pts=Object.entries(wk).slice(-10).map(([k,v])=>[k,r(v.reduce((a,b)=>a+b)/v.length)]);
 const lo=Math.min(C.start,C.goal,...pts.map(q=>q[1])),hi=Math.max(C.start,C.goal,...pts.map(q=>q[1]));
@@ -265,7 +265,7 @@ const parts=[{text:`${recipe?'This is a recipe (screenshot, typed or dictated), 
 imgs.forEach(s=>parts.push({inlineData:{mimeType:'image/jpeg',data:s.split(',')[1]}}));
 if(imgs.length>1)parts[0].text+=' The photos show parts, ingredients or labels of one meal: combine them without double counting and use any nutrition labels.';
 const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);
-try{const send=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:SYS.replace('{WHO}',`a user ${losing()?'losing':'gaining'} weight from ${C.start} kg to ${C.goal} kg (target ${C.lo}-${C.hi} kcal/day, ${C.pt}g protein)`)}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA}})});
+try{const send=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:SYS.replace('{WHO}',`a user ${C.mode=='maintain'?'maintaining':losing()?'losing':'gaining'} weight from ${C.start} kg to ${C.goal} kg (target ${C.lo}-${C.hi} kcal/day, ${C.pt}g protein)`)}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA}})});
  let res=await send();if(res.status==503){await new Promise(z=>setTimeout(z,4000));res=await send()}
  const j=await res.json().catch(()=>({}));
  if(!res.ok)return err(res.status==503?'Google’s model is busy. Your key is fine. Try again in a minute.':res.status==429?'Free limit reached. Wait a minute; if it continues, try after the daily reset.':res.status==404?'Model not found. Change the model name in Settings.':[400,401,403].includes(res.status)?`Gemini rejected the request (${res.status}): ${j.error?.message||''} Check your key in Settings.`:`Gemini error ${res.status}. Try again shortly.`);
@@ -307,7 +307,7 @@ $('gear').onclick=()=>{ids.forEach(i=>$(i).value=C[i]);$('model').value=C.model;
 $('cancel').onclick=()=>$('set').close();
 $('who').onclick=()=>{try{localStorage.setItem('bt_profile',PRO=='1'?'2':'1');location.reload()}catch(e){err('Browser storage is blocked, so profiles cannot be switched.')}};
 $('save').onclick=()=>{const a=num($('start').value)||C.start,b=num($('goal').value)||C.goal;
-if($('mode').value=='loss'?b>=a:b<=a)return alert($('mode').value=='loss'?'To lose weight, the goal must be lower than the start weight.':'To gain weight, the goal must be higher than the start weight.');
+const md=$('mode').value;if(md=='loss'?b>=a:md=='gain'?b<=a:Math.abs(b-a)>0.5)return alert(md=='loss'?'To lose weight, the goal must be lower than the start weight.':md=='gain'?'To gain weight, the goal must be higher than the start weight.':'To maintain weight, the goal must be within 0.5 kg of the start weight.');
 C.pname=$('pname').value.trim()||C.pname;ids.forEach(i=>C[i]=num($(i).value)||C[i]);if(C.hi<C.lo)[C.lo,C.hi]=[C.hi,C.lo];C.model=$('model').value.trim()||C.model;C.mode=$('mode').value;C.demo=$('demo').checked;key=$('key').value.trim();try{localStorage.setItem('bt_key',key)}catch(e){}$('set').close();err('');save()};
 
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -333,7 +333,7 @@ if(t.kcal>C.hi)out.push(`Most calories today came from ${top(list,'kcal')}.`);
 const late=date<day()||new Date().getHours()>=20;
 if(t.p<C.pt)out.push(`Protein is ${r(C.pt-t.p)} g short. Add eggs, fish, chicken, curd, cherupayar or kadala.`);
 if(t.kcal>C.hi)out.push(loss?'Over your calorie budget. Next time cut back on fried food, oil, coconut and large rice servings. Don’t skip meals to make up for it.':'Above your calorie range. One day is fine; watch your weekly weight trend.');
-else if(t.kcal<C.lo){if(!loss)out.push(`${Math.round(C.lo-t.kcal)} kcal still to eat. Try milk, banana, peanuts or an extra serving of rice.`);else if(late&&t.kcal<1200)out.push('You have logged very little today. Eat a proper meal, and don’t skip meals to lose weight.')}
+else if(t.kcal<C.lo){if(!loss&&!isMaintain())out.push(`${Math.round(C.lo-t.kcal)} kcal still to eat. Try milk, banana, peanuts or an extra serving of rice.`);else if(late&&t.kcal<1200)out.push('You have logged very little today. Eat a proper meal, and don’t skip meals to lose weight.')}
 const info=list.filter(e=>e.fib!=null),sum=k=>info.reduce((a,e)=>a+num(e[k]),0);
 if(info.length){const fib=sum('fib'),sug=sum('sug');
 if(fib<C.fibt)out.push(`Fibre is about ${r(fib)} g of ${C.fibt} g. Add vegetables, thoran, pulses or fruit.`);
@@ -348,7 +348,7 @@ const run=ok=>{const d=new Date();d.setHours(12,0,0,0);if(!ok(by[day(d)]))d.setD
 const ls=run(x=>!!x),ts=run(x=>!!x&&x.k>=C.lo&&x.k<=C.hi&&x.p>=C.pt);
 $('streak').innerHTML=`<p>Logging streak: <b>${ls}</b> days. On target: <b>${ts}</b> days.</p>`;
 $('streakTop').innerHTML=`<div class="streakrow"><span class="flame">🔥</span><div><b>${ls}-day</b> logging streak<br><small>${ts} day${ts===1?'':'s'} on target in a row</small></div></div>`}
-function goalDate(){const loss=C.type?C.type=='loss':C.mode=='loss',w=S.weights.filter(x=>x.date>=day(new Date(Date.now()-42*864e5))).sort((a,b)=>a.date.localeCompare(b.date));
+function goalDate(){if(C.mode=='maintain'){$('goalDate').innerHTML=`<p>Maintenance: keep your weight close to ${C.goal} kg and watch the weekly average.</p>`;return}const loss=C.type?C.type=='loss':C.mode=='loss',w=S.weights.filter(x=>x.date>=day(new Date(Date.now()-42*864e5))).sort((a,b)=>a.date.localeCompare(b.date));
 let msg='Log your weight over at least 2 weeks to see an estimated goal date.';
 if(w.length>1){const days=(new Date(w.at(-1).date)-new Date(w[0].date))/864e5,now=+w.at(-1).kg,left=(C.goal-now)*(loss?-1:1);
 if(left<=0)msg='Goal reached.';else if(days>=14){const rate=(now-w[0].kg)/days*(loss?-1:1);
@@ -390,10 +390,10 @@ if(a.n<5)adv.push('Log at least 5 days for a reliable summary.');
 if(a.p<C.pt)adv.push(`Protein averaged ${r(C.pt-a.p)} g under target. Add one protein food each day.`);
 if(loss&&a.kcal>C.hi)adv.push('Calories averaged above budget. Cut back on fried food, oil and sweet drinks.');
 if(loss&&a.kcal<1200)adv.push('Logged calories are very low. Eat regular meals, and see a doctor if this is all you are eating.');
-if(!loss&&a.kcal<C.lo)adv.push('Calories averaged below target. Add one snack or a shake each day.');
+if(!loss&&!isMaintain()&&a.kcal<C.lo)adv.push('Calories averaged below target. Add one snack or a shake each day.');
 if(a.fib!=null&&a.fib<C.fibt)adv.push('Fibre is low. Add vegetables, pulses and fruit.');
 if(a.sug!=null&&a.sug>C.sugt)adv.push('Sugar is above your limit. Cut back on sweets and sweet drinks.');
-if(ch!=null&&(loss?ch>=0:ch<=0))adv.push('Your weight has not moved the right way in the logged period. Give it 2 to 3 weeks, then review your calories.');
+if(ch!=null&&!isMaintain()&&(loss?ch>=0:ch<=0))adv.push('Your weight has not moved the right way in the logged period. Give it 2 to 3 weeks, then review your calories.');
 $('week').innerHTML=`<p>${a.n} days logged<br><b>${Math.round(a.kcal)} kcal</b> a day (target ${C.lo}–${C.hi})${b.n?`, ${Math.round(a.kcal-b.kcal)>=0?'up':'down'} ${Math.abs(Math.round(a.kcal-b.kcal))} on the week before`:''}<br><b>${r(a.p)} g protein</b> (target ${C.pt})<br>${a.fib!=null?`Fibre ${r(a.fib)} g, sugar ${r(a.sug)} g<br>`:''}${over} days over range, ${under} days under${ch!=null?`<br>Weight change (2 weeks): ${ch} kg`:''}</p>
 <p>Eaten most: ${Object.entries(foods).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,c])=>`${esc(k)} (${c}×)`).join(', ')}</p><ul>${(adv.length?adv:['On track this week. Keep going.']).map(x=>`<li>${x}</li>`).join('')}</ul>`}
 let today=day();const sent={};
@@ -495,7 +495,7 @@ $('prefs').innerHTML=sel('diet','Diet',['Non-veg','Vegetarian','Eggetarian','Veg
 function readPrefs(){document.querySelectorAll('[data-pref]').forEach(el=>S.prefs[el.dataset.pref]=el.value)}
 function buildPrompt(){const days=[...Array(7)].map((_,i)=>day(new Date(Date.now()-i*864e5))).map(k=>S.entries.filter(e=>e.date==k)).filter(v=>v.length),
 avg=days.length?Math.round(days.reduce((a,v)=>a+v.reduce((b,e)=>b+num(e.kcal),0),0)/days.length):0;
-return `You are a practical meal planner and home-cooking assistant for someone in Kerala, India. Suggest 5 meal ideas that fit this person. Goal: ${losing()?'lose':'gain'} weight from ${C.start} kg to ${C.goal} kg. Daily targets: ${C.lo}-${C.hi} kcal, protein ${C.pt} g, fibre ${C.fibt} g, sugar under ${C.sugt} g. Recent average intake: ${avg} kcal a day over ${days.length} logged days. Preferences: ${JSON.stringify(S.prefs)}. Rules: never include anything in the allergies or foods-to-avoid fields, and respect the diet. Use the kitchen list where given, and assume common pantry staples (oil, salt, spices, rice, onion, tomato) otherwise. Match the stated cooking skill and time. Spread ideas across meal slots, mostly Breakfast, Lunch and Dinner, and include at least one shake or snack. Give per-serving estimates for calories, protein, carbs and fat, include hidden cooking fat such as coconut oil or ghee, and set confidence honestly. Keep steps short and safe.`}
+return `You are a practical meal planner and home-cooking assistant for someone in Kerala, India. Suggest 5 meal ideas that fit this person. Goal: ${C.mode=='maintain'?'maintain':losing()?'lose':'gain'} weight from ${C.start} kg to ${C.goal} kg. Daily targets: ${C.lo}-${C.hi} kcal, protein ${C.pt} g, fibre ${C.fibt} g, sugar under ${C.sugt} g. Recent average intake: ${avg} kcal a day over ${days.length} logged days. Preferences: ${JSON.stringify(S.prefs)}. Rules: never include anything in the allergies or foods-to-avoid fields, and respect the diet. Use the kitchen list where given, and assume common pantry staples (oil, salt, spices, rice, onion, tomato) otherwise. Match the stated cooking skill and time. Spread ideas across meal slots, mostly Breakfast, Lunch and Dinner, and include at least one shake or snack. Give per-serving estimates for calories, protein, carbs and fat, include hidden cooking fat such as coconut oil or ghee, and set confidence honestly. Keep steps short and safe.`}
 async function askGemini(prompt,schema){if(!key)throw new Error('Add your Gemini key in Settings, or turn on Demo mode.');
 const send=()=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(C.model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema}})});
 let res=await send();if(res.status==503){await new Promise(z=>setTimeout(z,4000));res=await send()}
@@ -543,6 +543,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDay()}
 window.addEventListener('focus',rollDay);
 window.addEventListener('pageshow',rollDay);
 (function atMidnight(){const n=new Date(),next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,3);setTimeout(()=>{rollDay();atMidnight()},next-n)})();
+function modeName(){return({loss:'Weight loss',gain:'Weight gain',maintain:'Maintain weight'})[C.mode]||'Weight'}
+const isMaintain=()=>C.mode=='maintain';
+const MODEHINT={gain:'Gain: the goal must be higher than your start weight.',loss:'Lose: the goal must be lower than your start weight. Agree calories with your doctor or dietitian.',maintain:'Maintain: keep the goal within 0.5 kg of your start weight, and set calories near your maintenance level. A dietitian can estimate this.'};
+function hint(){const el=$('modehint');if(el)el.textContent=MODEHINT[$('mode').value]||''}
+$('mode').value=C.mode;hint();$('mode').onchange=hint;
 prefsRender();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
