@@ -537,6 +537,12 @@ $('nutD').classList.toggle('pri',NUTMODE=='day');$('nut7').classList.toggle('pri
 $('nutD').onclick=()=>{NUTMODE='day';nutRender()};
 $('nut7').onclick=()=>{NUTMODE='week';nutRender()};
 
+function rollDay(){if(day()!=today)location.reload()}
+setInterval(rollDay,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDay()});
+window.addEventListener('focus',rollDay);
+window.addEventListener('pageshow',rollDay);
+(function atMidnight(){const n=new Date(),next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,3);setTimeout(()=>{rollDay();atMidnight()},next-n)})();
 prefsRender();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
