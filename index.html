@@ -134,7 +134,7 @@ input[type=checkbox]{width:24px;min-height:24px;flex:none}
 <div class="row"><button class="sm pri" id="nutD">Today</button><button class="sm" id="nut7">7-day average</button></div>
 <div id="nutr"></div></section>
 <section><h2>Last 7 days</h2><div id="bars"></div></section>
-<section><h2 id="wtitle">Weight</h2><div id="prog"></div><div id="goal"></div>
+<section><h2 id="wtitle">Weight</h2><div id="prog"></div><div id="goalDate"></div>
  <div class="row"><label>kg<input id="kg" type="number" step="0.1" inputmode="decimal"></label><label>Date<input id="kgd" type="date"></label></div>
  <div class="row"><label>Waist cm<input id="waist" type="number" step="0.1" inputmode="decimal"></label><label>Note<input id="wnote" maxlength="60"></label></div>
  <button class="pri" id="kgs">Log weight</button>
@@ -354,7 +354,7 @@ if(w.length>1){const days=(new Date(w.at(-1).date)-new Date(w[0].date))/864e5,no
 if(left<=0)msg='Goal reached.';else if(days>=14){const rate=(now-w[0].kg)/days*(loss?-1:1);
 msg=rate>0&&left/rate<730?`At this pace (${r(rate*7)} kg a week) you reach ${C.goal} kg around ${new Date(Date.now()+left/rate*864e5).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}.`:'No goal date yet: your weight is not moving towards the goal.';
 if(loss&&rate*7>1)msg+=' That is fast weight loss. Check with a doctor.'}}
-$('goal').innerHTML=`<p>${msg}</p>`}
+$('goalDate').innerHTML=`<p>${msg}</p>`}
 $('theme').onclick=()=>{const el=document.documentElement,dark=el.dataset.theme?el.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;el.dataset.theme=dark?'light':'dark';try{localStorage.setItem('bt_theme',el.dataset.theme)}catch(e){}};
 try{const th=localStorage.getItem('bt_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
 CLICK.push((b,d,e)=>{if(d.eat){const x=S.presets.find(q=>q.id==d.eat);if(x)log(x)}});
